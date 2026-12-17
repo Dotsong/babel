@@ -1,0 +1,486 @@
+<title>Babel prototype</title>
+<meta name="claude:search" content="A playable greybox prototype of a pixel-art tower defense game built in Phaser. Angels descend endlessly on a growing tower of Babel on the left; on the right the player builds a town, raises and widens floors, mounts archers and ballistae, and calls tougher waves for rare resources. Failing a wave collapses the top floors. Similar to idle and incremental tower defense games.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15122e;--panel:#1f1a40;--deep:#0d0b1f;--ink:#efe9ff;--mute:#a9a1cf;--gold:#f2c14e;--brick:#c4633a;--line:#3a3270;--red:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:16px 28px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:12px}
+h1{font:400 36px/1.05 Silkscreen,system-ui,sans-serif;margin:0;color:var(--gold)}
+header p{margin:0;color:var(--mute)}
+h2{font:400 18px/1.2 Silkscreen,system-ui,sans-serif;margin:18px 0 8px;color:var(--gold)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.field{background:var(--deep);border-radius:8px;padding:10px}
+#game{width:100%;height:min(66vh,620px);min-height:360px}
+#game canvas{image-rendering:pixelated}
+.hud{margin-top:8px;display:grid;gap:6px}
+.bar{height:14px;background:#2a2450;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brick);transition:width .15s}
+.bar.low i{background:var(--red)}
+.stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;color:var(--mute);font-size:14px}
+.stats b{color:var(--ink);font-weight:600}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+#preview{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.town{background:var(--panel);border-radius:8px;padding:14px;max-height:calc(min(66vh,620px) + 160px);overflow:auto}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.res div{background:var(--deep);border-radius:6px;padding:6px 8px}
+.res span{display:block;font-size:13px;color:var(--mute)}
+.res b{font:400 20px/1.2 Silkscreen,system-ui,sans-serif}
+.sw{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:0}
+.k-brick{background:#c4633a}.k-bitumen{background:#3b3b3b;outline:1px solid #777}.k-feather{background:#f4f1ff}.k-halo{background:#f2c14e}
+#tongues{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.bld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.bld p{margin:0;font-size:14px;color:var(--mute);grid-column:1}
+.bld .lv{color:var(--mute);font-size:13px;margin-left:6px}
+.bld.dmg b{color:var(--red)}
+.bld button{grid-column:2;grid-row:1 / span 3}
+.cost{font-size:13px;color:var(--mute)}
+.cost span{white-space:nowrap;margin-right:8px}
+button{font:600 14px/1.2 Inter,system-ui,sans-serif;min-height:44px;padding:8px 12px;border:0;border-radius:6px;background:#3a3270;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:#4a4190}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.gold{background:var(--gold);color:#241a00}
+button.gold:hover:not(:disabled){background:#ffd46a}
+#addFloor{width:100%}
+#floors{list-style:none;margin:8px 0 0;padding:0}
+#floors li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+#floors li .n{width:62px;color:var(--mute)}
+#floors li .w{flex:1}
+#floors li button{min-height:36px;padding:6px 10px;font-size:13px}
+#log{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+#log li{margin-bottom:4px}
+#log li:first-child{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+@media(max-width:640px){.split{grid-template-columns:minmax(0,1fr)}#game{height:58vh}.town{max-height:none}h1{font-size:30px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Babel</h1>
+    <p>Greybox prototype: heaven never stops attacking.</p>
+  </header>
+  <main class="split">
+    <section class="field" aria-label="Battlefield">
+      <div id="game"></div>
+      <div class="hud">
+        <div class="bar" id="ibar"><i id="ifill"></i></div>
+        <div class="stats"><span>Integrity <b id="integ">0</b></span><span>Height <b id="height">1 floor</b></span><span>Angels <b id="mult">×1.0</b></span></div>
+      </div>
+      <div class="acts">
+        <button id="ability" type="button">Pitch fire</button>
+        <button id="wave" class="gold" type="button">Call wave 1</button>
+      </div>
+      <p id="preview"></p>
+    </section>
+    <section class="town" id="town" aria-label="Town">
+      <div class="res" id="res"></div>
+      <p id="tongues"></p>
+      <h2>Town</h2>
+      <div id="buildings"></div>
+      <h2>Tower</h2>
+      <button id="addFloor" type="button">Raise a floor</button>
+      <ul id="floors"></ul>
+      <h2>Chronicle</h2>
+      <ol id="log"></ol>
+      <p class="note">Placeholder art and numbers. Progress is kept in this browser. <button id="reset" type="button">Start over</button></p>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const RES = [['brick','Brick'],['bitumen','Bitumen'],['feather','Feathers'],['halo','Halo shards']];
+const LBL = Object.fromEntries(RES);
+
+const B = [
+  {id:'widen', name:'Buttress yard', max:3, desc:l=>`Widens the tower to ${l+1} weapon slots per floor, +${l*20}% integrity. Wider floors cost more to raise.`, cost:l=>({brick:15+l*25, bitumen:l*10})},
+  {id:'kiln', name:'Kiln', max:5, desc:l=>`+${l} brick every 3s`, cost:l=>({brick:12+l*10})},
+  {id:'pit', name:'Bitumen pit', max:5, desc:l=>`+${l} bitumen every 4s`, cost:l=>({brick:15+l*10,bitumen:4+l*4})},
+  {id:'barracks', name:'Barracks', max:4, desc:l=>l<=1?'Unlocks archers':`Archers +${(l-1)*25}% damage`, cost:l=>({brick:20+l*15,bitumen:8+l*6})},
+  {id:'masons', name:"Masons' guild", max:4, desc:l=>`+${l*25}% tower integrity, faster repair`, cost:l=>({brick:30+l*20,bitumen:15+l*10})},
+  {id:'scribes', name:'Scribe house', max:4, desc:l=>`Offsets confusion of tongues (+${l*15}% efficiency)`, cost:l=>({brick:25+l*20,feather:2+l*2})},
+  {id:'forge', name:'Feather forge', max:3, desc:l=>l<=1?'Unlocks ballistae':`Ballistae +${(l-1)*30}% damage`, cost:l=>({brick:30+l*20,feather:4+l*4})},
+  {id:'alch', name:'Alchemist', max:3, desc:l=>`Pitch fire: ${20+l*15} damage to every angel in view`, cost:l=>({bitumen:30+l*20,halo:1+l*2})},
+];
+const W = {
+  archer:{name:'Archer', need:'barracks', cost:{brick:10,bitumen:4}, range:95, dmg:4, rate:700, tex:'arrow', spd:240},
+  ballista:{name:'Ballista', need:'forge', cost:{brick:20,feather:3}, range:150, dmg:20, rate:1900, tex:'bolt', spd:300},
+};
+const A = {
+  cherub:{name:'cherubs', hp:6, spd:38, dps:2, range:8, drop:{brick:1}},
+  seraph:{name:'seraphim', hp:14, spd:26, dps:3, range:60, drop:{brick:2,bitumen:1}},
+  ophan:{name:'ophanim', hp:70, spd:13, dps:7, range:10, drop:{bitumen:3}},
+  arch:{name:'archangels', hp:320, spd:16, dps:16, range:14, drop:{halo:2,feather:3}},
+};
+
+const TX = 120, G = 380, FH = 16;
+const FW = l => 48 + l * 16;
+const slots = () => 1 + S.b.widen;
+const slotX = j => { const fw = FW(S.b.widen); return TX - fw/2 + (j + .5) * (fw - 6) / slots(); };
+let S, R, SC = null;
+
+const fresh = () => ({v:2, res:{brick:24,bitumen:10,feather:0,halo:0}, floors:[['archer']], b:{widen:0,kiln:0,pit:0,barracks:1,masons:0,scribes:0,forge:0,alch:0}, damaged:{}, wave:1});
+function loadState(d){
+  let s = d && d.v === 2 ? d : null;
+  if(!s){ try{ const j = localStorage.getItem('babel-proto-2'); if(j){ const o = JSON.parse(j); if(o && o.v === 2) s = o; } }catch(e){} }
+  const f = fresh();
+  if(s){
+    Object.assign(f.res, s.res || {});
+    if(Array.isArray(s.floors) && s.floors.length >= 1) f.floors = s.floors.map(fl => Array.isArray(fl) ? fl.map(w => W[w] ? w : null) : []);
+    Object.assign(f.b, s.b || {});
+    f.damaged = s.damaged || {};
+    f.wave = s.wave || 1;
+  }
+  return f;
+}
+const save = () => { try{ localStorage.setItem('babel-proto-2', JSON.stringify(S)); }catch(e){} };
+
+const lvl = id => S.damaged[id] ? 0 : S.b[id];
+const nF = () => S.floors.length;
+const hmult = () => 1 + .1 * Math.max(0, nF() - 3);
+const eff = () => Math.min(1, Math.max(.4, 1 - .06 * Math.max(0, nF() - 6) + .15 * lvl('scribes')));
+const maxInt = () => Math.round((100 + nF() * 15) * (1 + .25 * lvl('masons')) * (1 + .2 * S.b.widen));
+const floorCost = () => { const m = 1 + .4 * S.b.widen; return {brick:Math.round((8 + nF() * 4) * m), bitumen:Math.round((4 + nF() * 2) * m)}; };
+const can = c => !!c && Object.entries(c).every(([k,v]) => S.res[k] >= v);
+const pay = c => { for(const [k,v] of Object.entries(c)) S.res[k] -= v; };
+const costHtml = c => '<div class="cost">' + Object.entries(c).map(([k,v]) => `<span><i class="sw k-${k}"></i>${v} ${LBL[k]}</span>`).join('') + '</div>';
+const repairCost = d => { const c = d.cost(S.b[d.id] - 1), o = {}; for(const k in c) o[k] = Math.ceil(c[k] / 2); return o; };
+const curCost = id => { const d = B.find(x => x.id === id), l = S.b[id]; if(S.damaged[id]) return repairCost(d); if(l >= d.max) return null; return d.cost(l); };
+
+const waveComp = n => ({cherub:6 + n*3, seraph:2 + n*2, ophan:Math.ceil(n*.7), arch:n >= 3 ? Math.floor(n/3) : 0});
+const waveReward = n => ({feather:3 + n*2, halo:Math.floor((n+1)/2)});
+
+function log(msg){
+  R.log.unshift(msg); R.log.length = Math.min(R.log.length, 8);
+  $('#log').innerHTML = R.log.map(m => `<li>${m}</li>`).join('');
+}
+
+function renderTown(){
+  $('#res').innerHTML = RES.map(([k,n]) => `<div><span><i class="sw k-${k}"></i>${n}</span><b id="r-${k}">0</b></div>`).join('');
+  $('#buildings').innerHTML = B.map(d => {
+    const l = S.b[d.id], dm = S.damaged[d.id], c = curCost(d.id);
+    const state = dm ? 'Damaged' : l ? 'Level ' + l : 'Not built';
+    const act = dm ? 'Repair' : l >= d.max ? 'Max' : l ? 'Upgrade' : 'Build';
+    return `<div class="bld${dm ? ' dmg' : ''}"><div><b>${d.name}</b><span class="lv">${state}</span></div>
+      <p>${d.desc(Math.max(l,1))}</p>${c ? costHtml(c) : '<div class="cost">Fully upgraded</div>'}
+      <button type="button" data-b="${d.id}">${act}</button></div>`;
+  }).join('');
+  const fc = floorCost();
+  $('#addFloor').innerHTML = `Raise floor ${nF()+1}: ${fc.brick} brick, ${fc.bitumen} bitumen`;
+  const avail = Object.entries(W).filter(([,w]) => lvl(w.need) > 0);
+  $('#floors').innerHTML = S.floors.map((fl,i) => [fl,i]).reverse().map(([fl,i]) => {
+    const names = []; for(let j = 0; j < slots(); j++) names.push(fl[j] ? W[fl[j]].name : 'empty');
+    let right = '';
+    if(names.includes('empty')) right = avail.length ? avail.map(([k,x]) => `<button type="button" data-f="${i}" data-w="${k}">${x.name}: ${Object.entries(x.cost).map(([r,v]) => v + ' ' + LBL[r].toLowerCase()).join(', ')}</button>`).join('') : '<span class="cost">Build barracks to arm it</span>';
+    return `<li><span class="n">Floor ${i+1}</span><span class="w">${names.join(', ')}</span>${right}</li>`;
+  }).join('');
+  refresh();
+}
+
+function refresh(){
+  for(const [k] of RES){ const el = $('#r-' + k); if(el) el.textContent = Math.floor(S.res[k]); }
+  document.querySelectorAll('[data-b]').forEach(b => b.disabled = !can(curCost(b.dataset.b)));
+  document.querySelectorAll('[data-f]').forEach(b => b.disabled = !can(W[b.dataset.w].cost));
+  $('#addFloor').disabled = !can(floorCost());
+  const mi = maxInt(), p = Math.max(0, R.integ / mi);
+  $('#ifill').style.width = (p * 100).toFixed(1) + '%';
+  $('#ibar').classList.toggle('low', p < .3);
+  $('#integ').textContent = Math.max(0, Math.round(R.integ)) + ' / ' + mi;
+  $('#height').textContent = nF() + (nF() === 1 ? ' floor' : ' floors');
+  $('#mult').textContent = '×' + hmult().toFixed(1);
+  $('#tongues').textContent = `Confusion of tongues: town works at ${Math.round(eff()*100)}% efficiency` + (nF() > 6 && eff() < 1 ? '. Build a scribe house.' : '.');
+  const wb = $('#wave');
+  if(R.wave.active){
+    const left = R.wave.queue.length + R.angels.filter(a => a.wave && a.alive).length;
+    wb.disabled = true; wb.textContent = `Wave ${S.wave}: ${left} left`;
+  } else { wb.disabled = false; wb.textContent = `Call wave ${S.wave}`; }
+  const c = waveComp(S.wave), r = waveReward(S.wave);
+  $('#preview').textContent = `Wave ${S.wave}: ` + Object.entries(c).filter(([,v]) => v).map(([k,v]) => v + ' ' + A[k].name).join(', ')
+    + `. Reward: ${r.feather} feathers` + (r.halo ? `, ${r.halo} halo shard${r.halo === 1 ? '' : 's'}` : '') + '. Failing collapses about a third of the tower.';
+  const ab = $('#ability'), al = lvl('alch');
+  if(!al){ ab.disabled = true; ab.textContent = 'Pitch fire (build an alchemist)'; }
+  else { const cd = Math.ceil((R.ready - performance.now()) / 1000); ab.disabled = cd > 0; ab.textContent = cd > 0 ? `Pitch fire (${cd}s)` : 'Pitch fire'; }
+}
+
+$('#town').addEventListener('click', e => {
+  const t = e.target.closest('button'); if(!t || t.disabled) return;
+  if(t.dataset.b){
+    const id = t.dataset.b, c = curCost(id); if(!can(c)) return; pay(c);
+    const d = B.find(x => x.id === id);
+    if(S.damaged[id]){ delete S.damaged[id]; log(`${d.name} repaired.`); }
+    else { S.b[id]++; log(`${d.name} ${S.b[id] > 1 ? 'upgraded to level ' + S.b[id] : 'built'}.`); }
+    SC && SC.drawTower(); renderTown(); save();
+  } else if(t.dataset.f !== undefined){
+    const i = +t.dataset.f, w = t.dataset.w, fl = S.floors[i]; let j = -1;
+    for(let k = 0; k < slots(); k++) if(!fl[k]){ j = k; break; }
+    if(j < 0 || !can(W[w].cost)) return;
+    pay(W[w].cost); fl[j] = w; SC && SC.drawTower(); renderTown(); save();
+  } else if(t.id === 'addFloor'){
+    const c = floorCost(); if(!can(c)) return; pay(c);
+    S.floors.push([]); R.integ += 15;
+    log(`Babel rises to floor ${nF()}. Heaven notices: angels ×${hmult().toFixed(1)}.`);
+    SC && SC.drawTower(); renderTown(); save();
+  } else if(t.id === 'reset'){
+    if(t.dataset.sure){ S = fresh(); R.integ = maxInt(); R.angels.forEach(a => SC.kill(a, true)); R.wave = {active:false, queue:[], t:0}; R.log = []; log('A new tower begins.'); SC && SC.drawTower(); renderTown(); save(); delete t.dataset.sure; t.textContent = 'Start over'; }
+    else { t.dataset.sure = 1; t.textContent = 'Tap again to wipe progress'; setTimeout(() => { delete t.dataset.sure; t.textContent = 'Start over'; }, 3000); }
+  }
+});
+
+$('#wave').addEventListener('click', () => {
+  if(R.wave.active) return;
+  const c = waveComp(S.wave), q = [];
+  for(const k of ['cherub','seraph','ophan']) for(let i = 0; i < c[k]; i++) q.push(k);
+  for(let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i+1)); [q[i], q[j]] = [q[j], q[i]]; }
+  for(let i = 0; i < c.arch; i++) q.push('arch');
+  R.wave = {active:true, queue:q, t:1.2};
+  log(`Wave ${S.wave} descends.`);
+  SC && SC.cameras.main.flash(300, 255, 240, 200);
+  refresh();
+});
+
+$('#ability').addEventListener('click', () => {
+  const l = lvl('alch'); if(!l || performance.now() < R.ready || !SC) return;
+  R.ready = performance.now() + 20000;
+  const cam = SC.cameras.main, dmg = 20 + l * 15;
+  SC.cameras.main.flash(250, 255, 120, 40);
+  R.angels.filter(a => a.alive && a.spr.y > cam.scrollY - 10 && a.spr.y < cam.scrollY + 410).forEach(a => SC.hit(a, dmg));
+  refresh();
+});
+
+function px(scene, key, rows, pal){
+  const g = scene.make.graphics({x:0, y:0, add:false});
+  rows.forEach((r,y) => [...r].forEach((c,x) => { if(c !== '.'){ g.fillStyle(pal[c], 1); g.fillRect(x, y, 1, 1); } }));
+  g.generateTexture(key, rows[0].length, rows.length); g.destroy();
+}
+
+function makeTextures(s){
+  const P = {H:0xf2c14e, W:0xf4f1ff, S:0xf1c9a5, P:0xf7a8c4, F:0xff7a2f, Y:0xffe27a, E:0xffffff, G:0xe8b23a, R:0xe9e4ff, B:0x8a5a2b, T:0x8a6a3a, w:0x444444};
+  px(s, 'cherub', ["...HHH...","WW.SSS.WW","WWWSSSWWW",".WWPPPWW.","...PPP...","...P.P..."], P);
+  px(s, 'seraph', ["F.F...F.F",".FF.Y.FF.","FFFYEYFFF",".FFYYYFF.","F.FFYFF.F","..F.F.F.."], P);
+  px(s, 'ophan', ["..GGGGG..",".GEG.GEG.","GG.....GG","GE..G..EG","GG.....GG",".GEG.GEG.","..GGGGG.."], P);
+  px(s, 'arch', ["......HHH......","WW....SSS....WW","WWW...SSS...WWW","WWWW.RRRRR.WWWW",".WWWWRRRRRWWWW.","..WWWRRRRRWWW..","...WW.RRR.WW...","......RRR......",".....RRRRR.....",".....R...R....."], P);
+  px(s, 'archerI', ["..B..",".B.E.","B..E.",".B.E.","..B.."], P);
+  px(s, 'ballistaI', ["T.....T",".T...T.","..TTT..","EEEEEEE","..w.w.."], P);
+  px(s, 'arrow', ["BBBE"], P);
+  px(s, 'bolt', ["TTTTTE","TTTTTE"], P);
+  px(s, 'fire', [".F.","FYF",".F."], P);
+  px(s, 'spark', ["Y"], P);
+  px(s, 'hut', ["..BB..",".BBBB.","TTTTTT","T.TT.T","T.TT.T"], P);
+  for(let l = 0; l < 4; l++){
+    const w = FW(l);
+    let f = s.make.graphics({x:0, y:0, add:false});
+    f.fillStyle(0xb5542f).fillRect(0, 0, w, 16);
+    f.fillStyle(0x6e2f1a);
+    for(let r = 0; r < 4; r++){ f.fillRect(0, r*4 + 3, w, 1); for(let x = r % 2 ? 4 : 0; x < w; x += 8) f.fillRect(x, r*4, 1, 3); }
+    f.fillStyle(0x7a3219).fillRect(w - 6, 0, 6, 16);
+    f.fillStyle(0xd9774a).fillRect(0, 0, w, 1);
+    f.generateTexture('floor' + l, w, 16); f.destroy();
+    f = s.make.graphics({x:0, y:0, add:false});
+    f.fillStyle(0x8a6a3a).fillRect(2, 0, 2, 10).fillRect(w, 0, 2, 10).fillRect(w/2 + 1, 2, 2, 8).fillRect(0, 8, w + 4, 2).fillRect(2, 4, w, 1);
+    f.generateTexture('scaffold' + l, w + 4, 10); f.destroy();
+  }
+  let g = s.make.graphics({x:0, y:0, add:false});
+  g.fillStyle(0x1a1230).fillRect(0, 1, 6, 7).fillRect(1, 0, 4, 1);
+  g.generateTexture('window', 6, 8); g.destroy();
+  g = s.make.graphics({x:0, y:0, add:false});
+  g.fillStyle(0xf7ecd0, .55).fillRect(4, 0, 16, 2).fillRect(0, 2, 26, 3).fillRect(6, 5, 14, 1);
+  g.generateTexture('cloud', 26, 6); g.destroy();
+  const sky = s.textures.createCanvas('sky', 240, 400), ctx = sky.getContext();
+  const gr = ctx.createLinearGradient(0, 0, 0, 400);
+  gr.addColorStop(0, '#fff2c4'); gr.addColorStop(.18, '#c9a6d8'); gr.addColorStop(.5, '#4b3f8a'); gr.addColorStop(1, '#17132f');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 240, 400);
+  ctx.fillStyle = 'rgba(255,248,220,.12)';
+  for(const x of [40, 110, 180]){ ctx.beginPath(); ctx.moveTo(x-6, 0); ctx.lineTo(x+6, 0); ctx.lineTo(x+40, 400); ctx.lineTo(x-40, 400); ctx.fill(); }
+  sky.refresh();
+}
+
+class Field extends Phaser.Scene {
+  constructor(){ super('field'); }
+  create(){
+    SC = this;
+    makeTextures(this);
+    this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0).setDepth(-10);
+    for(let i = 0; i < 6; i++) this.add.image(Math.random()*240, 14 + Math.random()*70, 'cloud').setScrollFactor(0).setDepth(-9).setAlpha(.5 + Math.random()*.5);
+    this.add.rectangle(120, G + 60, 240, 120, 0x4a3524).setDepth(-5);
+    this.add.rectangle(120, G + 1, 240, 2, 0x8a6a3a).setDepth(-5);
+    [12, 30, 48, 192, 210, 228].forEach(x => this.add.image(x, G - 2, 'hut').setOrigin(.5, 1).setDepth(-4));
+    this.tower = this.add.container(0, 0).setDepth(2);
+    this.bars = this.add.graphics().setDepth(8);
+    this.drawTower();
+  }
+  drawTower(){
+    this.tower.removeAll(true);
+    R.cd = {};
+    const l = Math.min(3, S.b.widen);
+    S.floors.forEach((fl,i) => {
+      const y = G - (i+1) * FH;
+      this.tower.add(this.add.image(TX, y, 'floor' + l).setOrigin(.5, 0));
+      for(let j = 0; j < slots(); j++){
+        const w = fl[j];
+        this.tower.add(this.add.image(slotX(j), y + 8, w ? (w === 'archer' ? 'archerI' : 'ballistaI') : 'window'));
+      }
+    });
+    this.tower.add(this.add.image(TX, G - nF() * FH, 'scaffold' + l).setOrigin(.5, 1));
+  }
+  spawn(type, wave){
+    const d = A[type], cam = this.cameras.main;
+    const hp = d.hp * hmult() * (wave ? 1 + .2 * (S.wave - 1) : 1);
+    const spr = this.add.image(20 + Math.random() * 200, cam.scrollY - 16, type).setDepth(5);
+    R.angels.push({type, d, spr, hp, max:hp, wave, off:(Math.random() - .5) * (FW(S.b.widen) - 12), ph:Math.random() * 6, alive:true, fire:Math.random()});
+  }
+  hit(a, dmg){
+    if(!a.alive) return;
+    a.hp -= dmg;
+    a.spr.setTintFill(0xffffff);
+    this.time.delayedCall(60, () => a.spr.active && a.spr.clearTint());
+    if(a.hp <= 0) this.kill(a, false);
+  }
+  kill(a, ascend){
+    if(!a.alive) return;
+    a.alive = false;
+    if(ascend){
+      this.tweens.add({targets:a.spr, y:a.spr.y - 220, alpha:0, duration:1200, onComplete:() => a.spr.destroy()});
+      return;
+    }
+    for(const [k,v] of Object.entries(a.d.drop)) S.res[k] += v;
+    if(a.type === 'cherub' && Math.random() < .35) S.res.bitumen += 1;
+    if(a.wave && a.type === 'ophan') S.res.feather += 1;
+    for(let i = 0; i < 5; i++){
+      const p = this.add.image(a.spr.x, a.spr.y, 'spark').setDepth(9);
+      this.tweens.add({targets:p, x:p.x + (Math.random() - .5) * 24, y:p.y - 10 - Math.random() * 20, alpha:0, duration:500, onComplete:() => p.destroy()});
+    }
+    a.spr.destroy();
+  }
+  breach(){
+    if(R.wave.active) return this.failWave();
+    if(nF() > 1){ S.floors.pop(); log('The top floor crumbles under the onslaught.'); this.drawTower(); renderTown(); save(); }
+    R.integ = maxInt() * .4;
+    this.cameras.main.shake(250, .01);
+  }
+  failWave(){
+    const n = nF(), lose = Math.max(0, Math.min(n - 1, Math.ceil(n * .35)));
+    let lostW = 0, rubble = 0;
+    for(let k = 0; k < lose; k++){ lostW += S.floors.pop().filter(Boolean).length; rubble += (8 + S.floors.length * 4) * .3; }
+    rubble = Math.round(rubble); S.res.brick += rubble;
+    const built = B.filter(d => S.b[d.id] > 0 && !S.damaged[d.id]).sort(() => Math.random() - .5).slice(0, 1 + (Math.random() < .5 ? 1 : 0));
+    built.forEach(d => S.damaged[d.id] = true);
+    R.angels.forEach(a => this.kill(a, true));
+    R.wave = {active:false, queue:[], t:0};
+    R.integ = maxInt() * .5;
+    this.cameras.main.shake(500, .02); this.cameras.main.flash(400, 255, 60, 60);
+    log(`Wave ${S.wave} broke the tower. ${lose} floor${lose === 1 ? '' : 's'} fell with ${lostW} weapon${lostW === 1 ? '' : 's'}` + (built.length ? `; ${built.map(d => d.name).join(' and ')} damaged` : '') + `. Rubble returned ${rubble} brick.`);
+    this.drawTower(); renderTown(); save();
+  }
+  winWave(){
+    const r = waveReward(S.wave);
+    for(const [k,v] of Object.entries(r)) S.res[k] += v;
+    log(`Wave ${S.wave} repelled: +${r.feather} feathers` + (r.halo ? `, +${r.halo} halo shards` : '') + '.');
+    S.wave++; R.wave = {active:false, queue:[], t:0};
+    this.cameras.main.flash(300, 242, 193, 78);
+    renderTown(); save();
+  }
+  update(time, delta){
+    const dt = Math.min(delta, 50) / 1000, cam = this.cameras.main, top = G - nF() * FH;
+    const e = eff();
+    S.res.brick += lvl('kiln') * e * dt / 3;
+    S.res.bitumen += lvl('pit') * e * dt / 4;
+    R.integ = Math.min(maxInt(), R.integ + 1.5 * (1 + .5 * lvl('masons')) * dt);
+    const ty = Math.min(0, top - 250);
+    cam.scrollY += (ty - cam.scrollY) * Math.min(1, dt * 3);
+
+    R.trickle -= dt;
+    if(R.trickle <= 0){
+      R.trickle = Math.max(.7, 2.4 - nF() * .07) * (R.wave.active ? 1.6 : 1);
+      const r = Math.random(), f = nF();
+      this.spawn(f >= 10 && r < .05 ? 'ophan' : f >= 5 && r < .15 + f * .01 ? 'seraph' : 'cherub', false);
+    }
+    if(R.wave.active){
+      R.wave.t -= dt;
+      if(R.wave.queue.length && R.wave.t <= 0){ this.spawn(R.wave.queue.shift(), true); R.wave.t = .45; }
+      if(!R.wave.queue.length && !R.angels.some(a => a.alive && a.wave)) this.winWave();
+    }
+
+    this.bars.clear();
+    for(const a of R.angels){
+      if(!a.alive) continue;
+      const tx = TX + a.off, tyy = top - 6;
+      const dx = tx - a.spr.x, dy = tyy - a.spr.y, dist = Math.hypot(dx, dy);
+      if(dist > a.d.range){
+        const s = a.d.spd * dt;
+        a.spr.x += dx / dist * s;
+        a.spr.y += dy / dist * s + Math.sin(time / 300 + a.ph) * .3;
+      } else {
+        R.integ -= a.d.dps * dt * (a.wave ? 1 + .15 * (S.wave - 1) : 1);
+        a.spr.x += Math.sin(time / 70 + a.ph) * .4;
+        if(a.type === 'seraph'){
+          a.fire -= dt;
+          if(a.fire <= 0){
+            a.fire = 1;
+            const f = this.add.image(a.spr.x, a.spr.y, 'fire').setDepth(6);
+            this.tweens.add({targets:f, x:TX + a.off * .5, y:top + 2, duration:350, onComplete:() => f.destroy()});
+          }
+        }
+      }
+      if(a.type === 'ophan') a.spr.rotation += dt * 1.5;
+      if(a.max >= 40){
+        const w = a.type === 'arch' ? 18 : 10;
+        this.bars.fillStyle(0x000000, .6).fillRect(a.spr.x - w/2, a.spr.y - a.spr.height/2 - 4, w, 2);
+        this.bars.fillStyle(0xff6b6b).fillRect(a.spr.x - w/2, a.spr.y - a.spr.height/2 - 4, w * Math.max(0, a.hp / a.max), 2);
+      }
+    }
+    if(R.integ <= 0) this.breach();
+
+    const bm = 1 + .25 * Math.max(0, lvl('barracks') - 1), fm = 1 + .3 * Math.max(0, lvl('forge') - 1);
+    S.floors.forEach((fl,i) => {
+      for(let j = 0; j < slots(); j++){
+        const w = fl[j]; if(!w) continue;
+        const key = i + ':' + j;
+        R.cd[key] = (R.cd[key] || 0) - delta;
+        if(R.cd[key] > 0) continue;
+        const wd = W[w], ox = slotX(j), oy = G - (i+1) * FH + 8;
+        let best = null, bd = wd.range;
+        for(const a of R.angels){ if(!a.alive) continue; const d = Math.hypot(a.spr.x - ox, a.spr.y - oy); if(d < bd){ bd = d; best = a; } }
+        if(!best){ R.cd[key] = 100; continue; }
+        R.cd[key] = wd.rate;
+        R.shots.push({spr:this.add.image(ox, oy, wd.tex).setDepth(7), tgt:best, dmg:wd.dmg * (w === 'archer' ? bm : fm), spd:wd.spd});
+      }
+    });
+
+    for(const s of R.shots){
+      if(!s.tgt.alive){ s.spr.destroy(); s.dead = true; continue; }
+      const dx = s.tgt.spr.x - s.spr.x, dy = s.tgt.spr.y - s.spr.y, d = Math.hypot(dx, dy);
+      if(d < 5){ this.hit(s.tgt, s.dmg); s.spr.destroy(); s.dead = true; continue; }
+      const st = s.spd * dt;
+      s.spr.x += dx / d * st; s.spr.y += dy / d * st; s.spr.rotation = Math.atan2(dy, dx);
+    }
+    R.shots = R.shots.filter(s => !s.dead);
+    R.angels = R.angels.filter(a => a.alive);
+  }
+}
+
+function start(data){
+  S = loadState(data);
+  R = {integ:0, wave:{active:false, queue:[], t:0}, ready:0, angels:[], shots:[], cd:{}, trickle:1, log:[]};
+  R.integ = maxInt();
+  log('The tower rises, and heaven takes notice.');
+  renderTown();
+  setInterval(refresh, 150);
+  setInterval(save, 4000);
+  window.claude?.hot?.snapshot?.(() => JSON.parse(JSON.stringify(S)));
+  if(window.Phaser){
+    new Phaser.Game({type:Phaser.AUTO, parent:'game', pixelArt:true, backgroundColor:'#15122e',
+      scale:{mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH, width:240, height:400}, scene:Field});
+  } else {
+    $('#game').textContent = 'The game engine could not load. Check your connection and reload.';
+  }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
