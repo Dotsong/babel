@@ -718,8 +718,6 @@ function makeTextures(s){
   });
 }
 
-const TPLOTS = {barracks:[14, 14, 92, 50], foundry:[134, 14, 92, 50], masons:[14, 136, 92, 50], temple:[134, 136, 92, 50]};
-const HOUSES = [[10,70,12,9],[26,72,10,8],[40,70,12,9],[56,72,10,8],[70,70,12,9],[10,84,10,9],[24,84,12,9],[40,84,10,9],[56,84,12,9],[72,84,10,9],[10,107,12,9],[26,109,10,8],[40,107,12,9],[56,109,10,8],[70,107,12,9],[10,121,10,9],[24,121,12,9],[40,121,10,9],[56,121,12,9],[72,121,10,9],[156,70,12,9],[172,72,10,8],[186,70,12,9],[202,72,10,8],[216,70,12,9],[156,84,10,9],[170,84,12,9],[186,84,10,9],[202,84,12,9],[218,84,10,9],[156,107,12,9],[172,109,10,8],[186,107,12,9],[202,109,10,8],[216,107,12,9],[156,121,10,9],[170,121,12,9],[186,121,10,9],[202,121,12,9],[218,121,10,9]].sort((a, b) => Math.hypot(a[0] + a[2] / 2 - 120, a[1] + a[3] / 2 - 100) - Math.hypot(b[0] + b[2] / 2 - 120, b[1] + b[3] / 2 - 100));
 const TD = {
   barracks:(P,x,y,w,h,l,t)=>{ const rh = Math.round(h * .55), my = y + Math.floor(rh / 2); P.rect(x, y, w, rh, C.brick); P.ln(x, my, x + w - 1, my, C.brickD); for(let xx = x + 3; xx < x + w - 1; xx += 3){ P.ln(xx, y + 1, xx, my - 1, C.brickD); P.ln(xx, my + 1, xx, y + rh - 2, C.brick); } for(let xx = x; xx < x + w; xx += 2) P.dot(xx, y + h - 1, C.wood); for(let yy = y + rh; yy < y + h; yy += 2){ P.dot(x, yy, C.wood); P.dot(x + w - 1, yy, C.wood); } const dy = y + rh + Math.floor((h - rh) / 2); for(let k = 0; k < Math.min(6, 1 + l); k++){ const dx = x + 6 + k * 8; P.ln(dx - 2, dy, dx + 2, dy, C.wood); P.ln(dx, dy - 2, dx, dy + 2, C.wood); } const fx = x + w - 6, fy = y + rh + 4, f = t % 4 < 2 ? 1 : 0; P.circ(fx, fy, 1, '#dddddd'); P.path([[fx + 1, fy], [fx + 5, fy - 1 - f], [fx + 1, fy - 3]], '#ff5a4a'); },
   foundry:(P,x,y,w,h,l,t,lit)=>{ const c = '#b08070', d = '#6a4a3a'; P.rect(x, y, w, h, c); for(let yy = y + 4; yy < y + h - 1; yy += 4) P.ln(x + 1, yy, x + w - 2, yy, d); for(let k = 0; k < Math.min(4, l); k++){ const cx = x + w - 8 - k * 12, cy = y + 7; P.fill(cx - 3, cy - 3, 7, 7, '#000'); P.rect(cx - 3, cy - 3, 7, 7, c); if(lit){ P.rect(cx - 1, cy - 1, 3, 3, (t + k) % 2 ? C.fire : C.yel); const p = (t + k * 2) % 6; P.dot(cx + p, cy - 4 - p, '#ffffff'); P.dot(cx - p * .5, cy - 6 - p, '#aaaaaa'); } } P.fill(x + 4, y + h - 9, 11, 5, '#000'); P.path([[x + 5, y + h - 8], [x + 13, y + h - 8], [x + 11, y + h - 6], [x + 7, y + h - 6]], '#b0b0b0', true); if(lit) P.ell(x + 22, y + h - 7, 4, 2, t % 2 ? C.fire : C.yel); },
@@ -727,30 +725,76 @@ const TD = {
   temple:(P,x,y,w,h,l,t,lit)=>{ const cx = Math.floor(x + w / 2), cy = Math.floor(y + h / 2); P.rect(x, y, w, h, '#e9e4ff'); for(let k = 3, n = 0; k < Math.min(w, h) / 2 - 3; k += 4, n++) P.rect(x + k, y + k, w - 2 * k, h - 2 * k, n % 2 ? C.goldD : C.halo); for(let xx = x + 2; xx < x + w - 1; xx += 4){ P.dot(xx, y + 1, '#e9e4ff'); P.dot(xx, y + h - 2, '#e9e4ff'); } if(lit){ const f = t % 3; P.circ(cx, cy, 2 + (f === 1 ? 1 : 0), C.fire); P.dot(cx, cy - 1 - f, C.yel); } },
 };
 const TV = $('#townView'), tc = TV.getContext('2d');
+Object.assign(GLY, {A:['010','101','111','101','101'], B:['110','101','110','101','110'], C:['011','100','100','100','011'], D:['110','101','101','101','110'], E:['111','100','110','100','111'], G:['011','100','101','101','011'], H:['101','101','111','101','101'], I:['111','010','010','010','111'], K:['101','101','110','101','101'], L:['100','100','100','100','111'], M:['101','111','101','101','101'], N:['110','101','101','101','101'], O:['010','101','101','101','010'], P:['110','101','110','100','100'], R:['110','101','110','101','101'], S:['011','100','010','001','110'], T:['111','010','010','010','010'], U:['101','101','101','101','111'], Y:['101','101','010','010','010']});
+const TPLOTS = {barracks:[20, 16, 64, 40], foundry:[156, 16, 64, 40], masons:[20, 130, 64, 40], temple:[156, 130, 64, 40]};
+const TLABEL = {barracks:'BARRACKS', foundry:'FOUNDRY', masons:'MASONS HALL', temple:'TEMPLE'};
+const LOTS = (() => {
+  let sd = 77; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const zones = [[20, 62, 82, 86], [94, 16, 114, 56], [156, 62, 220, 86], [126, 16, 146, 56], [20, 100, 82, 124], [94, 130, 114, 170], [156, 100, 220, 124], [126, 130, 146, 170]];
+  const out = [];
+  for(const [x0, y0, x1, y1] of zones) for(let y = y0; y + 8 <= y1; y += 11) for(let x = x0; x + 9 <= x1; x += 12){
+    const w = 7 + Math.floor(r() * 4), h = 6 + Math.floor(r() * 3);
+    out.push({x:x + Math.floor(r() * (12 - w)), y:y + Math.floor(r() * (11 - h)), w, h, kind:r() < .3 ? 'court' : r() < .5 ? 'v' : 'h', garden:r() < .5 ? 'palm' : 'crop'});
+  }
+  return out.sort((a, b) => Math.hypot(a.x + a.w / 2 - 120, a.y + a.h / 2 - 93) - Math.hypot(b.x + b.w / 2 - 120, b.y + b.h / 2 - 93));
+})();
 function drawTown(){
   if(!S) return;
-  const t = R ? R.t : 0, W = '#ffffff';
+  const t = R ? R.t : 0, W = '#ffffff', faint = '#8a7a6a';
   tc.fillStyle = PAL[13]; tc.fillRect(0, 0, 240, 200);
   const P = pen(tc);
-  const dots = (x0, y0, x1, y1) => { if(x0 === x1) for(let y = y0; y <= y1; y += 3) P.dot(x0, y, W); else for(let x = x0; x <= x1; x += 3) P.dot(x, y0, W); };
-  dots(117, 6, 117, 70); dots(123, 6, 123, 70); dots(117, 130, 117, 194); dots(123, 130, 123, 194);
-  dots(6, 97, 90, 97); dots(6, 103, 90, 103); dots(150, 97, 234, 97); dots(150, 103, 234, 103);
-  dots(90, 70, 150, 70); dots(90, 130, 150, 130); dots(90, 70, 90, 130); dots(150, 70, 150, 130);
-  const seg = (x0, y0, x1, y1) => P.ln(x0, y0, x1, y1, W);
-  seg(3, 3, 112, 3); seg(128, 3, 236, 3); seg(3, 196, 112, 196); seg(128, 196, 236, 196);
-  seg(3, 3, 3, 92); seg(3, 108, 3, 196); seg(236, 3, 236, 92); seg(236, 108, 236, 196);
-  for(const [cx, cy] of [[3,3],[236,3],[3,196],[236,196],[112,3],[128,3],[112,196],[128,196],[3,92],[3,108],[236,92],[236,108]]){ P.fill(cx - 2, cy - 2, 5, 5, '#000'); P.rect(cx - 2, cy - 2, 5, 5, W); }
-  const nh = Math.min(HOUSES.length, 4 + cityLvl() * 3);
-  for(let k = 0; k < nh; k++){ const [x, y, w, h] = HOUSES[k]; P.rect(x, y, w, h, C.sand); if(w >= h) P.ln(x + 1, y + Math.floor(h / 2), x + w - 2, y + Math.floor(h / 2), C.sandD); else P.ln(x + Math.floor(w / 2), y + 1, x + Math.floor(w / 2), y + h - 2, C.sandD); }
+  const palm = (x, y, s) => { for(let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5 + .3; P.ln(x, y, x + Math.cos(a) * s, y + Math.sin(a) * s, C.leaf); } P.dot(x, y, C.wood); };
+  // outside: fields to the north, palms on the flanks, the Euphrates to the south
+  for(let x = 4; x < 236; x += 20) for(let k = 0; k < 3; k++) P.ln(x, 1 + k * 2, x + 14, 1 + k * 2, C.leafD);
+  for(let y = 20; y < 170; y += 16){ palm(5, y, 3); palm(234, y + 8, 3); }
+  const wave = (yb, ph) => { const pts = []; for(let x = 0; x <= 240; x += 4) pts.push([x, yb + Math.round(Math.sin(x / 14 + ph) * 2)]); P.path(pts, C.blue); };
+  wave(183, 0); wave(195, 1.3);
+  for(let k = 0; k < 12; k++){ const x = (k * 23 + t * 2) % 240; P.ln(x, 189 + (k % 3) - 1, x + 3, 189 + (k % 3) - 1, '#7aa0d8'); }
+  for(let x = 2; x < 240; x += 9) if(x < 108 || x > 132){ P.ln(x, 181, x, 178, C.leafD); P.ln(x + 2, 198, x + 2, 196, C.leafD); }
+  P.ln(114, 178, 114, 199, C.wood); P.ln(126, 178, 126, 199, C.wood); for(let y = 180; y < 199; y += 3) P.ln(114, y, 126, y, C.woodD);
+  // wall with crenellations, corner towers and four gates
+  const wallH = y => { for(const [a, b2] of [[14, 115], [125, 226]]){ P.ln(a, y, b2, y, W); P.ln(a, y + 2, b2, y + 2, W); for(let x = a; x <= b2; x += 3) P.dot(x, y - 1, W); } };
+  const wallV = x => { for(const [a, b2] of [[10, 88], [98, 178]]){ P.ln(x, a, x, b2, W); P.ln(x + 2, a, x + 2, b2, W); for(let y = a; y <= b2; y += 3) P.dot(x - 1, y, W); } };
+  wallH(10); wallH(176); wallV(12); wallV(226);
+  for(const [cx, cy] of [[13, 11], [227, 11], [13, 177], [227, 177]]){ P.fill(cx - 4, cy - 4, 9, 9, '!' + PAL[13]); P.circ(cx, cy, 4, W); P.circ(cx, cy, 2, faint); }
+  for(const [cx, cy] of [[112, 11], [128, 11], [112, 177], [128, 177], [13, 86], [13, 100], [227, 86], [227, 100]]){ P.fill(cx - 2, cy - 2, 5, 5, '!' + PAL[13]); P.rect(cx - 2, cy - 2, 5, 5, W); }
+  // roads: processional way north-south, avenue east-west, plaza ring
+  const dots = (x0, y0, x1, y1) => { if(x0 === x1) for(let y = y0; y <= y1; y += 3) P.dot(x0, y, faint); else for(let x = x0; x <= x1; x += 3) P.dot(x, y0, faint); };
+  dots(116, 14, 116, 60); dots(124, 14, 124, 60); dots(116, 126, 116, 174); dots(124, 126, 124, 174);
+  dots(16, 89, 86, 89); dots(16, 97, 86, 97); dots(154, 89, 224, 89); dots(154, 97, 224, 97);
+  dots(86, 60, 154, 60); dots(86, 126, 154, 126); dots(86, 60, 86, 126); dots(154, 60, 154, 126);
+  dots(92, 66, 148, 66); dots(92, 120, 148, 120); dots(92, 66, 92, 120); dots(148, 66, 148, 120);
+  for(const [x, y] of [[89, 63], [151, 63], [89, 123], [151, 123]]){ P.rect(x - 1, y - 1, 3, 3, C.sand); }
+  // houses grow outwards with the city; empty lots are gardens
+  const nh = Math.min(LOTS.length, 8 + cityLvl() * 4);
+  LOTS.forEach((h, k) => {
+    if(k < nh){
+      P.fill(h.x, h.y, h.w, h.h, '!' + PAL[13]); P.rect(h.x, h.y, h.w, h.h, C.sand);
+      if(h.kind === 'court') P.rect(h.x + 2, h.y + 2, h.w - 4, h.h - 4, C.sandD);
+      else if(h.kind === 'h') P.ln(h.x + 1, h.y + Math.floor(h.h / 2), h.x + h.w - 2, h.y + Math.floor(h.h / 2), C.sandD);
+      else P.ln(h.x + Math.floor(h.w / 2), h.y + 1, h.x + Math.floor(h.w / 2), h.y + h.h - 2, C.sandD);
+    } else if(h.garden === 'palm') palm(h.x + h.w / 2, h.y + h.h / 2, 3);
+    else for(let yy = h.y + 1; yy < h.y + h.h; yy += 2) P.ln(h.x + 1, yy, h.x + h.w - 2, yy, C.leafD);
+  });
+  // the tower's base, one ring per floor
   const n = Math.min(nF(), 8);
-  for(let k = 0; k < n; k++){ const sd = 46 - k * 4; if(sd < 6) break; P.rect(Math.round(120 - sd / 2), Math.round(100 - sd / 2), sd, sd, S.floors[k].dead ? '#555555' : k % 2 ? C.sand : C.brick); }
+  for(let k = 0; k < n; k++){ const sd = 46 - k * 5; if(sd < 6) break; P.rect(Math.round(120 - sd / 2), Math.round(93 - sd / 2), sd, sd, S.floors[k].dead ? '#555555' : k % 2 ? C.sand : C.brick); }
+  // building compounds
   BLD.forEach(b => {
     const [x, y, w, h] = TPLOTS[b.id], l = S.b[b.id], dm = S.damaged[b.id];
-    if(!l){ for(let k = 0; k < w; k += 3){ P.dot(x + k, y, W); P.dot(x + k, y + h - 1, W); } for(let k = 0; k < h; k += 3){ P.dot(x, y + k, W); P.dot(x + w - 1, y + k, W); } return; }
-    const s = Math.min(1, .5 + .1 * l), bw = Math.round(w * s), bh = Math.round(h * s), bx = x + Math.floor((w - bw) / 2), by = y + Math.floor((h - bh) / 2);
-    TD[b.id](P, bx, by, bw, bh, l, t, !dm);
-    if(dm){ P.path([[bx + 2, by + 3], [bx + bw * .35, by + bh * .4], [bx + bw * .3, by + bh * .6], [bx + bw * .6, by + bh * .75], [bx + bw - 3, by + bh - 2]], W); P.rect(x + w - 6, y + h - 5, 4, 4, '#888888'); P.rect(x + w - 10, y + h - 3, 3, 3, '#888888'); }
-    for(let k = 0; k < l; k++) P.fill(x + k * 4, y + h + 2, 2, 2, W);
+    for(let k = 0; k < w; k += 2){ P.dot(x + k, y, faint); P.dot(x + k, y + h - 1, faint); }
+    for(let k = 0; k < h; k += 2){ P.dot(x, y + k, faint); P.dot(x + w - 1, y + k, faint); }
+    const gx = b.id === 'barracks' || b.id === 'masons' ? x + w - 1 : x, gy = y + Math.floor(h / 2);
+    P.fill(gx, gy - 3, 1, 7, '!' + PAL[13]);
+    if(l){
+      const s = Math.min(1, .55 + .09 * l), iw = w - 8, ih = h - 14, bw = Math.round(iw * s), bh = Math.round(ih * s), bx = x + 4 + Math.floor((iw - bw) / 2), by = y + 3 + Math.floor((ih - bh) / 2);
+      TD[b.id](P, bx, by, bw, bh, l, t, !dm);
+      if(dm){ P.path([[bx + 2, by + 3], [bx + bw * .35, by + bh * .4], [bx + bw * .3, by + bh * .6], [bx + bw * .6, by + bh * .75], [bx + bw - 3, by + bh - 2]], W); P.rect(x + w - 8, y + h - 14, 4, 4, '#888888'); }
+    }
+    const lab = TLABEL[b.id], lw = lab.length * 4 + 1;
+    P.fill(x + 2, y + h - 9, lw + 2, 7, '!' + PAL[13]);
+    ptext(P, lab, x + 3, y + h - 8, l ? (dm ? '#888888' : W) : faint);
+    for(let k = 0; k < l; k++) P.fill(x + w - 4 - k * 4, y + h - 6, 2, 2, W);
   });
 }
 const lotAt = e => { const rc = TV.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * 240, y = (e.clientY - rc.top) / rc.height * 200; return BLD.find(b => { const [px, py, w, h] = TPLOTS[b.id]; return x >= px - 2 && x <= px + w + 2 && y >= py - 2 && y <= py + h + 5; }); };
