@@ -18,4 +18,6 @@ Open `index.html` in a browser. Phaser loads from cdnjs, so you need a connectio
 
 Black screen with white outlines and pixel-font text. Angels, the tower and the town are coloured pixel line drawings, generated in code, with compact dropdown menus (buildings, tower, chronicle) above a bird's-eye map of the town around the tower's base.
 
+All sound is synthesised in the browser with the Web Audio API: sound effects for combat, building and waves, plus a looping music track in the Hijaz mode (plucked oud-like melody, choir pad, drone and frame drums) that intensifies during waves. Sound and music can each be toggled off.
+
 Numbers are placeholders and not yet balanced.

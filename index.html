@@ -1,5 +1,5 @@
 <title>Babel prototype</title>
-<meta name="claude:search" content="A playable greybox prototype of a pixel-art tower defense game built in Phaser. Angels descend endlessly on a growing tower of Babel on the left; on the right compact dropdown menus sit above a bird's-eye map of the town, raises and widens floors, mounts archers and ballistae, and calls tougher waves for rare resources. Failing a wave collapses the top floors. Everything is black with white outlines and pixel-font text, and the art is coloured pixel line drawing; only the angels and buildings are in colour. Similar to idle and incremental tower defense games.">
+<meta name="claude:search" content="A playable greybox prototype of a pixel-art tower defense game built in Phaser. Angels descend endlessly on a growing tower of Babel on the left; on the right compact dropdown menus sit above a bird's-eye map of the town, raises and widens floors, mounts archers and ballistae, and calls tougher waves for rare resources. Failing a wave collapses the top floors. Everything is black with white outlines and pixel-font text, and the art is coloured pixel line drawing; only the angels and buildings are in colour. Synthesised sound effects and a looping Middle Eastern-style music track. Similar to idle and incremental tower defense games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -26,6 +26,11 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .sw{display:inline-block;width:7px;height:7px;margin-right:4px}
 .k-brick{background:#d0643a}.k-bitumen{background:#000;outline:1px solid #fff;outline-offset:-1px}.k-feather{background:#fff}.k-halo{background:#ffd84a}
 .menus{display:grid;gap:4px;flex:none}
+.top{display:flex;gap:4px;flex:none}
+.top .res{flex:1}
+.aud{display:flex;gap:4px}
+.aud button{font-size:11px;padding:2px 6px;white-space:nowrap}
+@media(max-width:520px){.top{flex-wrap:wrap}.aud{width:100%}.aud button{flex:1}}
 details{border:1px solid #fff}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:3px 8px;font:400 12px/1.5 Silkscreen,monospace}
 summary .n{flex:1}
@@ -76,7 +81,7 @@ button.gold:hover:not(:disabled){background:#000;color:#fff}
     <p id="preview"></p>
   </section>
   <section class="town" id="town" aria-label="Town">
-    <div class="res" id="res"></div>
+    <div class="top"><div class="res" id="res"></div><div class="aud"><button id="sfxBtn" type="button">Sound on</button><button id="musBtn" type="button">Music on</button></div></div>
     <div class="menus">
       <details name="menu" id="townMenu"><summary><span class="n">Buildings</span><span class="x" id="affordN"></span></summary><div class="panel" id="buildings"></div></details>
       <details name="menu" id="towerMenu"><summary><span class="n">Tower</span><span class="x" id="towerN"></span></summary><div class="panel"><button id="addFloor" type="button">Raise a floor</button><ul id="floors"></ul></div></details>
@@ -213,7 +218,7 @@ $('#town').addEventListener('click', e => {
   const t = e.target.closest('button'); if(!t || t.disabled) return;
   if(t.dataset.b){
     const id = t.dataset.b, c = curCost(id); if(!can(c)) return; pay(c);
-    const d = B.find(x => x.id === id);
+    const d = B.find(x => x.id === id); play('build');
     if(S.damaged[id]){ delete S.damaged[id]; log(`${d.name} repaired.`); }
     else { S.b[id]++; log(`${d.name} ${S.b[id] > 1 ? 'upgraded to level ' + S.b[id] : 'built'}.`); }
     SC && SC.drawTower(); renderTown(); save();
@@ -221,10 +226,10 @@ $('#town').addEventListener('click', e => {
     const i = +t.dataset.f, w = t.dataset.w, fl = S.floors[i]; let j = -1;
     for(let k = 0; k < slots(); k++) if(!fl[k]){ j = k; break; }
     if(j < 0 || !can(W[w].cost)) return;
-    pay(W[w].cost); fl[j] = w; SC && SC.drawTower(); renderTown(); save();
+    pay(W[w].cost); fl[j] = w; play('mount'); SC && SC.drawTower(); renderTown(); save();
   } else if(t.id === 'addFloor'){
     const c = floorCost(); if(!can(c)) return; pay(c);
-    S.floors.push([]); R.integ += 15;
+    S.floors.push([]); R.integ += 15; play('raise');
     log(`Babel rises to floor ${nF()}. Heaven notices: angels ×${hmult().toFixed(1)}.`);
     SC && SC.drawTower(); renderTown(); save();
   } else if(t.id === 'reset'){
@@ -240,7 +245,7 @@ $('#wave').addEventListener('click', () => {
   for(let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i+1)); [q[i], q[j]] = [q[j], q[i]]; }
   for(let i = 0; i < c.arch; i++) q.push('arch');
   R.wave = {active:true, queue:q, t:1.2};
-  log(`Wave ${S.wave} descends.`);
+  log(`Wave ${S.wave} descends.`); play('horn');
   SC && SC.cameras.main.flash(300, 255, 240, 200);
   refresh();
 });
@@ -249,7 +254,7 @@ $('#ability').addEventListener('click', () => {
   const l = lvl('alch'); if(!l || performance.now() < R.ready || !SC) return;
   R.ready = performance.now() + 20000;
   const cam = SC.cameras.main, dmg = 20 + l * 15;
-  SC.cameras.main.flash(250, 255, 120, 40);
+  play('pitch'); SC.cameras.main.flash(250, 255, 120, 40);
   R.angels.filter(a => a.alive && a.spr.y > cam.scrollY - 10 && a.spr.y < cam.scrollY + 410).forEach(a => SC.hit(a, dmg));
   refresh();
 });
@@ -309,6 +314,137 @@ TV.addEventListener('click', e => {
   row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900);
 });
 TV.addEventListener('mousemove', e => { const d = lotAt(e); TV.title = d ? d.name + (S.damaged[d.id] ? ' (damaged)' : S.b[d.id] ? ' (level ' + S.b[d.id] + ')' : ' (empty lot)') : ''; });
+
+const AU = {ctx:null, sfxOn:true, musOn:true, last:{}};
+try{ const a = JSON.parse(localStorage.getItem('babel-audio') || '{}'); if(a.sfx === false) AU.sfxOn = false; if(a.mus === false) AU.musOn = false; }catch(e){}
+const saveAudio = () => { try{ localStorage.setItem('babel-audio', JSON.stringify({sfx:AU.sfxOn, mus:AU.musOn})); }catch(e){} };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function impulse(c, dur, decay){ const n = Math.floor(c.sampleRate * dur), b = c.createBuffer(2, n, c.sampleRate); for(let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); } return b; }
+function audioInit(){
+  if(AU.ctx){ if(AU.ctx.state === 'suspended' && !document.hidden) AU.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+  let c; try{ c = AU.ctx = new AC(); }catch(e){ return; }
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .2;
+  AU.master = c.createGain(); AU.master.gain.value = .9; AU.master.connect(comp); comp.connect(c.destination);
+  AU.rev = c.createConvolver(); AU.rev.buffer = impulse(c, 3, 2.2);
+  const rg = c.createGain(); rg.gain.value = .5; AU.rev.connect(rg); rg.connect(AU.master);
+  AU.sfx = c.createGain(); AU.sfx.gain.value = AU.sfxOn ? .7 : 0; AU.sfx.connect(AU.master);
+  const sr = c.createGain(); sr.gain.value = .22; AU.sfx.connect(sr); sr.connect(AU.rev);
+  AU.mus = c.createGain(); AU.mus.gain.value = AU.musOn ? .38 : 0; AU.mus.connect(AU.master);
+  const mr = c.createGain(); mr.gain.value = .55; AU.mus.connect(mr); mr.connect(AU.rev);
+  AU.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+  const nd = AU.noise.getChannelData(0); for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  if(c.state === 'suspended') c.resume();
+  startMusic();
+}
+function env(g, t, a, peak, d){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(o){
+  const c = AU.ctx, t = o.t ?? c.currentTime, a = o.a || .005, d = o.d || .2, osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(o.f, t);
+  if(o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + (o.ft || a + d));
+  let node = osc;
+  if(o.lp){ const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; fl.Q.value = o.q || 1; node.connect(fl); node = fl; }
+  node.connect(g); g.connect(o.dest || AU.sfx);
+  env(g, t, a, o.g || .3, d);
+  if(o.vib){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + a + d + .1); }
+  osc.start(t); osc.stop(t + a + d + .05);
+}
+function noise(o){
+  const c = AU.ctx, t = o.t ?? c.currentTime, a = o.a || .003, d = o.d || .1, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AU.noise; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1000, t);
+  if(o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + a + d);
+  f.Q.value = o.q || 1;
+  s.connect(f); f.connect(g); g.connect(o.dest || AU.sfx);
+  env(g, t, a, o.g || .3, d);
+  s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05);
+}
+const SFX = {
+  arrow: t => { noise({t, d:.06, g:.12, f:3200, f2:1400, q:2}); tone({t, type:'triangle', f:900, f2:380, d:.07, g:.06}); },
+  bolt: t => { tone({t, type:'sawtooth', f:240, f2:90, d:.18, g:.12, lp:1200}); tone({t, f:130, f2:55, d:.2, g:.25}); noise({t, d:.08, g:.18, type:'lowpass', f:900}); },
+  hit: t => noise({t, d:.03, g:.07, type:'highpass', f:2500}),
+  fire: t => noise({t, a:.04, d:.25, g:.07, f:600, f2:2400, q:1.5}),
+  die_cherub: t => { const f = mtof([86, 88, 91, 93, 95, 98][Math.floor(Math.random() * 6)]); tone({t, f, d:.9, g:.08}); tone({t, f:f * 2.76, d:.4, g:.025}); tone({t:t + .06, f:f * 1.5, d:.7, g:.04}); },
+  die_seraph: t => { noise({t, a:.02, d:.45, g:.2, f:2400, f2:300, q:.8}); tone({t, type:'sawtooth', f:320, f2:80, d:.4, g:.06, lp:900}); },
+  die_ophan: t => { [1, 2.41, 3.93, 5.4].forEach((m, i) => tone({t, f:310 * m, d:1.4 - i * .25, g:.08 / (i + 1)})); noise({t, d:.12, g:.2, type:'highpass', f:1800}); },
+  die_arch: t => { [57, 61, 64, 69].forEach((m, i) => tone({t:t + i * .04, type:'triangle', f:mtof(m + 12), f2:mtof(m), ft:2.2, a:.25, d:2.2, g:.07, lp:2400})); tone({t, f:70, f2:35, d:1.6, g:.4}); noise({t, a:.05, d:1.4, g:.2, type:'lowpass', f:500, f2:80}); [93, 98, 100].forEach((m, i) => tone({t:t + .3 + i * .18, f:mtof(m), d:1.2, g:.05})); },
+  crumble: t => { for(let i = 0; i < 6; i++) noise({t:t + i * .09 + Math.random() * .05, d:.25, g:.22, type:'lowpass', f:400 - i * 30}); tone({t, f:60, f2:30, d:.8, g:.35}); },
+  build: t => { for(let i = 0; i < 3; i++){ noise({t:t + i * .11, d:.05, g:.25, f:1800, q:3}); tone({t:t + i * .11, f:420, f2:300, d:.06, g:.12}); } tone({t:t + .36, f:mtof(74), d:.6, g:.08}); tone({t:t + .44, f:mtof(81), d:.8, g:.07}); },
+  raise: t => { for(let i = 0; i < 4; i++){ noise({t:t + i * .1, d:.06, g:.25, f:1200 + i * 200, q:3}); tone({t:t + i * .1, f:300 + i * 40, d:.07, g:.12}); } [62, 66, 69, 74].forEach((m, i) => tone({t:t + .45 + i * .08, type:'triangle', f:mtof(m), d:.7, g:.07, lp:3000})); },
+  mount: t => { noise({t, d:.04, g:.25, f:3500, q:4}); noise({t:t + .08, d:.05, g:.2, f:2200, q:4}); tone({t:t + .08, f:660, d:.15, g:.06}); },
+  horn: t => { tone({t, type:'sawtooth', f:mtof(50), f2:mtof(57), ft:.5, a:.15, d:1.6, g:.22, lp:1100, vib:[5.5, 4]}); tone({t:t + .05, type:'sawtooth', f:mtof(57), f2:mtof(62), ft:.6, a:.2, d:1.5, g:.12, lp:900, vib:[5, 3]}); tone({t, f:55, a:.2, d:1.6, g:.25}); },
+  win: t => { [62, 66, 69, 74, 78, 81].forEach((m, i) => tone({t:t + i * .09, type:'triangle', f:mtof(m), d:.9, g:.08, lp:3500})); [74, 78, 81].forEach(m => tone({t:t + .55, f:mtof(m), a:.4, d:2, g:.06})); },
+  fail: t => { [69, 68, 66, 63, 62, 57].forEach((m, i) => tone({t:t + i * .14, type:'sawtooth', f:mtof(m), d:.5, g:.06, lp:1400})); SFX.crumble(t + .2); SFX.crumble(t + .7); tone({t, f:45, f2:28, d:2.5, g:.4}); },
+  pitch: t => { noise({t, a:.08, d:1.2, g:.35, type:'lowpass', f:200, f2:3000}); for(let i = 0; i < 10; i++) noise({t:t + .1 + Math.random() * .9, d:.03, g:.15, type:'highpass', f:3000}); tone({t, f:80, f2:40, d:1, g:.3}); },
+  click: t => tone({t, type:'square', f:880, d:.03, g:.03, lp:2500}),
+};
+const GAP = {arrow:.06, bolt:.08, hit:.04, fire:.12, die_cherub:.05, die_seraph:.08, click:.03, crumble:.3};
+function play(name){
+  if(!AU.ctx || !AU.sfxOn || AU.ctx.state !== 'running' || !SFX[name]) return;
+  const now = AU.ctx.currentTime, gap = GAP[name] || 0;
+  if(gap && AU.last[name] && now - AU.last[name] < gap) return;
+  AU.last[name] = now;
+  try{ SFX[name](now + .01); }catch(e){}
+}
+const BPM = 84, STEP = 60 / BPM / 2, HIJAZ = [0, 1, 4, 5, 7, 8, 10];
+const deg = d => 62 + Math.floor(d / 7) * 12 + HIJAZ[((d % 7) + 7) % 7];
+const MEL = '0.1.2.10234.321.4.543.2.1210....4.456.54543.234.32123.210.......';
+const CH = [[50,54,57],[51,55,58],[48,51,55],[50,54,57]];
+function pluck(f, t, g, bright){
+  const c = AU.ctx, o = c.createOscillator(), o2 = c.createOscillator(), fl = c.createBiquadFilter(), g2 = c.createGain(), gn = c.createGain();
+  o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2.002;
+  fl.type = 'lowpass'; fl.Q.value = 3; fl.frequency.setValueAtTime(bright, t); fl.frequency.exponentialRampToValueAtTime(Math.max(200, f * 1.2), t + .25);
+  g2.gain.value = .3; o2.connect(g2); g2.connect(fl); o.connect(fl); fl.connect(gn); gn.connect(AU.mus);
+  gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + .004); gn.gain.exponentialRampToValueAtTime(.0001, t + .7);
+  o.start(t); o2.start(t); o.stop(t + .75); o2.stop(t + .75);
+}
+function pad(f, t, dur, g){
+  const c = AU.ctx, gn = c.createGain(), fl = c.createBiquadFilter();
+  fl.type = 'lowpass'; fl.frequency.value = 1800; fl.connect(gn); gn.connect(AU.mus);
+  gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 1.6); gn.gain.setValueAtTime(g, t + dur - 1); gn.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.2);
+  [-8, 0, 8].forEach(de => { const o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = de; v.frequency.value = 4.5 + Math.random(); vg.gain.value = 3; v.connect(vg); vg.connect(o.detune); o.connect(fl); o.start(t); v.start(t); o.stop(t + dur + 1.3); v.stop(t + dur + 1.3); });
+}
+const bell = (f, t, g) => { tone({t, f, d:1.6, g, dest:AU.mus}); tone({t, f:f * 2.76, d:.5, g:g * .3, dest:AU.mus}); };
+const doum = (t, g) => { tone({t, f:110, f2:48, d:.35, g, dest:AU.mus}); noise({t, d:.06, g:g * .3, type:'lowpass', f:600, dest:AU.mus}); };
+const tek = (t, g) => { noise({t, d:.05, g, f:2800, q:2, dest:AU.mus}); tone({t, f:520, f2:380, d:.04, g:g * .4, dest:AU.mus}); };
+const riq = (t, g) => noise({t, d:.08, g, type:'highpass', f:7000, dest:AU.mus});
+function playStep(s, t, loop){
+  const hot = !!(R && R.wave.active), b = s % 8, chord = CH[Math.floor(s / 16)];
+  if(s % 16 === 0){ chord.forEach(m => pad(mtof(m + 12), t, STEP * 16, hot ? .05 : .035)); AU.droneF.frequency.setTargetAtTime(hot ? 950 : 520, t, 1); }
+  if(b === 0) pluck(mtof(chord[0] - 12), t, .2, 900);
+  const n = MEL[s];
+  if(n !== '.'){
+    if(loop % 2 === 0 || hot) pluck(mtof(deg(+n) + (loop % 2 && hot ? 12 : 0)), t, hot ? .15 : .11, 2600);
+    else if(b % 2 === 0) bell(mtof(deg(+n) + 24), t, .022);
+  }
+  if(b === 0 || b === 4) doum(t, hot ? .5 : .32);
+  if(b === 1 || b === 3 || b === 6) tek(t, hot ? .16 : .09);
+  if(hot){ if(b === 7) doum(t, .28); riq(t + STEP / 2, .04); if(b % 2) riq(t, .05); }
+}
+function startMusic(){
+  const c = AU.ctx, dl = c.createBiquadFilter(), dg = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  dl.type = 'lowpass'; dl.frequency.value = 520; dl.Q.value = 2;
+  dg.gain.setValueAtTime(.0001, c.currentTime); dg.gain.exponentialRampToValueAtTime(.1, c.currentTime + 4);
+  dl.connect(dg); dg.connect(AU.mus);
+  [[38, -6], [38, 6], [45, 0]].forEach(([m, de]) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = de; o.connect(dl); o.start(); });
+  lfo.frequency.value = .07; lg.gain.value = 250; lfo.connect(lg); lg.connect(dl.frequency); lfo.start();
+  AU.droneF = dl; AU.step = 0; AU.next = c.currentTime + .3;
+  setInterval(() => {
+    if(c.state !== 'running') return;
+    if(AU.next < c.currentTime) AU.next = c.currentTime + .05;
+    while(AU.next < c.currentTime + .2){ try{ playStep(AU.step % 64, AU.next, Math.floor(AU.step / 64)); }catch(e){} AU.step++; AU.next += STEP; }
+  }, 30);
+}
+function audioUI(){
+  $('#sfxBtn').textContent = 'Sound ' + (AU.sfxOn ? 'on' : 'off'); $('#sfxBtn').setAttribute('aria-pressed', AU.sfxOn);
+  $('#musBtn').textContent = 'Music ' + (AU.musOn ? 'on' : 'off'); $('#musBtn').setAttribute('aria-pressed', AU.musOn);
+}
+$('#sfxBtn').addEventListener('click', () => { AU.sfxOn = !AU.sfxOn; audioInit(); if(AU.sfx) AU.sfx.gain.setTargetAtTime(AU.sfxOn ? .7 : 0, AU.ctx.currentTime, .05); saveAudio(); audioUI(); });
+$('#musBtn').addEventListener('click', () => { AU.musOn = !AU.musOn; audioInit(); if(AU.mus) AU.mus.gain.setTargetAtTime(AU.musOn ? .38 : 0, AU.ctx.currentTime, .3); saveAudio(); audioUI(); });
+document.addEventListener('pointerdown', audioInit);
+document.addEventListener('keydown', audioInit);
+document.addEventListener('visibilitychange', () => { if(!AU.ctx) return; if(document.hidden) AU.ctx.suspend(); else AU.ctx.resume(); });
+document.querySelectorAll('summary').forEach(s => s.addEventListener('click', () => play('click')));
+audioUI();
 
 function px(scene, key, rows, pal){
   const g = scene.make.graphics({x:0, y:0, add:false});
@@ -483,7 +619,7 @@ class Field extends Phaser.Scene {
   }
   hit(a, dmg){
     if(!a.alive) return;
-    a.hp -= dmg;
+    a.hp -= dmg; play('hit');
     a.spr.setTintFill(0xffffff);
     this.time.delayedCall(60, () => a.spr.active && a.spr.clearTint());
     if(a.hp <= 0) this.kill(a, false);
@@ -491,6 +627,7 @@ class Field extends Phaser.Scene {
   kill(a, ascend){
     if(!a.alive) return;
     a.alive = false;
+    if(!ascend) play('die_' + a.type);
     if(ascend){
       this.tweens.add({targets:a.spr, y:a.spr.y - 220, alpha:0, duration:1200, onComplete:() => a.spr.destroy()});
       return;
@@ -507,6 +644,7 @@ class Field extends Phaser.Scene {
   }
   breach(){
     if(R.wave.active) return this.failWave();
+    play('crumble');
     if(nF() > 1){ S.floors.pop(); log('The top floor crumbles under the onslaught.'); this.drawTower(); renderTown(); save(); }
     R.integ = maxInt() * .4;
     this.cameras.main.shake(250, .01);
@@ -521,7 +659,7 @@ class Field extends Phaser.Scene {
     R.angels.forEach(a => this.kill(a, true));
     R.wave = {active:false, queue:[], t:0};
     R.integ = maxInt() * .5;
-    this.cameras.main.shake(500, .02); this.cameras.main.flash(400, 255, 60, 60);
+    play('fail'); this.cameras.main.shake(500, .02); this.cameras.main.flash(400, 255, 60, 60);
     log(`Wave ${S.wave} broke the tower. ${lose} floor${lose === 1 ? '' : 's'} fell with ${lostW} weapon${lostW === 1 ? '' : 's'}` + (built.length ? `; ${built.map(d => d.name).join(' and ')} damaged` : '') + `. Rubble returned ${rubble} brick.`);
     this.drawTower(); renderTown(); save();
   }
@@ -530,7 +668,7 @@ class Field extends Phaser.Scene {
     for(const [k,v] of Object.entries(r)) S.res[k] += v;
     log(`Wave ${S.wave} repelled: +${r.feather} feathers` + (r.halo ? `, +${r.halo} halo shards` : '') + '.');
     S.wave++; R.wave = {active:false, queue:[], t:0};
-    this.cameras.main.flash(300, 242, 193, 78);
+    play('win'); this.cameras.main.flash(300, 242, 193, 78);
     renderTown(); save();
   }
   update(time, delta){
@@ -569,7 +707,7 @@ class Field extends Phaser.Scene {
         if(a.type === 'seraph'){
           a.fire -= dt;
           if(a.fire <= 0){
-            a.fire = 1;
+            a.fire = 1; play('fire');
             const f = this.add.image(a.spr.x, a.spr.y, 'fire').setDepth(6);
             this.tweens.add({targets:f, x:TX + a.off * .5, y:top + 2, duration:350, onComplete:() => f.destroy()});
           }
@@ -598,6 +736,7 @@ class Field extends Phaser.Scene {
         for(const a of R.angels){ if(!a.alive) continue; const d = Math.hypot(a.spr.x - ox, a.spr.y - oy); if(d < bd){ bd = d; best = a; } }
         if(!best){ R.cd[key] = 100; continue; }
         R.cd[key] = wd.rate;
+        play(w === 'archer' ? 'arrow' : 'bolt');
         R.shots.push({spr:this.add.image(ox, oy, wd.tex).setDepth(7), tgt:best, dmg:wd.dmg * (w === 'archer' ? bm : fm), spd:wd.spd});
       }
     });
