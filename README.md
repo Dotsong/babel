@@ -24,6 +24,6 @@ Starts at three floors; each ascension costs gold and Aether. Every floor has it
 
 ## Look and sound
 
-Black screen, white outlines, pixel fonts and coloured pixel line art, over a line-drawn sunset, mountains, pine forests and city skyline. All sound is synthesised in the browser: sound effects for combat, building and waves, plus a looping synthwave track in the Hijaz mode that intensifies during Judgments.
+Sixteen blacks and browns on a tan background: pixel fonts and pixel line art over a line-drawn sunset, mountains, pine forests and city skyline. All sound is synthesised in the browser: sound effects for combat, building and waves, plus a looping synthwave track in the Hijaz mode that intensifies during Judgments.
 
 Progress saves automatically in the browser, and saves from the earlier prototype are converted.

@@ -1,24 +1,24 @@
 <title>Babel prototype</title>
-<meta name="claude:search" content="A playable pixel-art tower defense game built in Phaser. Angels descend endlessly on the Tower of Babel on the left; on the right the player builds a town, recruits archers, netters, ballistae, cannons, inquisitors and storm spires, upgrades and specialises floors, hires masons, and calls Judgment waves with Archangel bosses. Everything is black with white outlines and pixel-font text, and the art is coloured pixel line drawing over a line-drawn sunset, mountains, forests and city skyline. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
+<meta name="claude:search" content="A playable pixel-art tower defense game built in Phaser. Angels descend endlessly on the Tower of Babel on the left; on the right the player builds a town, recruits archers, netters, ballistae, cannons, inquisitors and storm spires, upgrades and specialises floors, hires masons, and calls Judgment waves with Archangel bosses. Everything is drawn in sixteen blacks and browns on a tan background, as pixel line drawing over a line-drawn sunset, mountains, forests and city skyline. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:light;--bg:#ddb787;--ink:#1f130c}
 *{box-sizing:border-box;min-width:0}
-html,body{background:#000;color:#fff}
+html,body{background:var(--bg);color:var(--ink)}
 body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoothing:none;font-smooth:never}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;height:100vh;height:100dvh;max-width:1400px;margin:0 auto;padding-block:12px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
-.field,.town{border:1px solid #fff;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.field,.town{border:1px solid var(--ink);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0}
 #gwrap{position:relative;flex:1;min-height:260px}
 #game{position:absolute;inset:0}
 #game canvas{image-rendering:pixelated}
-#hudT{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:400 12px/1.2 Silkscreen,monospace;text-shadow:0 0 3px #000}
-#boss{position:absolute;top:24px;left:8px;right:8px;pointer-events:none;font-size:11px;background:rgba(0,0,0,.7);padding:3px 4px;border:1px solid #fff}
+#hudT{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:400 12px/1.2 Silkscreen,monospace;text-shadow:0 0 3px var(--bg)}
+#boss{position:absolute;top:24px;left:8px;right:8px;pointer-events:none;font-size:11px;background:rgba(221,183,135,.88);padding:3px 4px;border:1px solid var(--ink)}
 #boss[hidden]{display:none}
 #boss .bt{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
-#boss .bb{height:6px;border:1px solid #fff;padding:1px}
-#boss i{display:block;height:100%;background:#ff5a4a;transition:width .1s}
+#boss .bb{height:6px;border:1px solid var(--ink);padding:1px}
+#boss i{display:block;height:100%;background:#714829;transition:width .1s}
 .stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:12px}
 .stats b{font-weight:600}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
@@ -27,24 +27,24 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .top{display:flex;gap:4px;flex:none}
 .top .res{flex:1}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.res div{border:1px solid #fff;padding:2px 5px;display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:11px}
+.res div{border:1px solid var(--ink);padding:2px 5px;display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:11px}
 .res span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .res b{font:400 13px/1.2 Silkscreen,monospace}
 .aud{display:flex;gap:4px}
 .aud button{font-size:11px;padding:2px 6px;white-space:nowrap}
 .sw{display:inline-block;width:7px;height:7px;margin-right:4px}
-.k-gold{background:#ffd84a}.k-aether{background:#8fb0ff}.k-city{background:#e0b070}
+.k-gold{background:#3d2616}.k-aether{background:#96623b}.k-city{background:var(--bg);outline:1px solid var(--ink);outline-offset:-1px}
 .menus{display:grid;gap:4px;flex:none}
-details{border:1px solid #fff}
+details{border:1px solid var(--ink)}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:3px 8px;font:400 12px/1.5 Silkscreen,monospace}
 summary .n{flex:none}
 summary .x{flex:1;text-align:right;font:400 11px/1.2 'Pixelify Sans',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 summary::-webkit-details-marker{display:none}
 summary::after{content:'+'}
 details[open] summary::after{content:'-'}
-summary:focus-visible,button:focus-visible,select:focus-visible,.fh:focus-visible{outline:1px solid #fff;outline-offset:2px}
-.panel{max-height:40vh;overflow:auto;padding:4px 8px 6px;border-top:1px solid #fff}
-.bld{padding:5px 0;border-top:1px dotted #fff}
+summary:focus-visible,button:focus-visible,select:focus-visible,.fh:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+.panel{max-height:40vh;overflow:auto;padding:4px 8px 6px;border-top:1px solid var(--ink)}
+.bld{padding:5px 0;border-top:1px dotted var(--ink)}
 .bld:first-of-type{border-top:0}
 .bh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bh b{font-weight:600}
@@ -55,24 +55,24 @@ summary:focus-visible,button:focus-visible,select:focus-visible,.fh:focus-visibl
 .acts2{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 .acts2 button{font-size:11px;min-height:22px;padding:2px 6px}
 .hint2{font-size:11px;margin:4px 0}
-button{font:600 12px/1.2 'Pixelify Sans',monospace;padding:3px 8px;min-height:24px;border:1px solid #fff;border-radius:0;background:#000;color:#fff;cursor:pointer}
-button:hover:not(:disabled){background:#fff;color:#000}
+button{font:600 12px/1.2 'Pixelify Sans',monospace;padding:3px 8px;min-height:24px;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:not-allowed}
-button.gold{background:#fff;color:#000}
-button.gold:hover:not(:disabled){background:#000;color:#fff}
+button.gold{background:var(--ink);color:var(--bg)}
+button.gold:hover:not(:disabled){background:var(--bg);color:var(--ink)}
 .acts button{min-height:30px}
 #ascend{width:100%}
-select{font:12px 'Pixelify Sans',monospace;background:#000;color:#fff;border:1px solid #fff;border-radius:0;padding:1px 4px;min-height:22px;max-width:100%}
-.fl{border-top:1px dotted #fff;padding:3px 0}
+select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:1px 4px;min-height:22px;max-width:100%}
+.fl{border-top:1px dotted var(--ink);padding:3px 0}
 .fh{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;flex-wrap:wrap}
 .fh .fn{font-weight:600;width:56px;white-space:nowrap}
 .fl.sel .fn{text-decoration:underline}
-.hp{width:46px;height:6px;border:1px solid #fff;padding:1px;flex:none}
-.hp i{display:block;height:100%;background:#fff}
+.hp{width:46px;height:6px;border:1px solid var(--ink);padding:1px;flex:none}
+.hp i{display:block;height:100%;background:var(--ink)}
 .fb{display:grid;gap:4px;margin:4px 0 2px 8px}
 .row{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:11px}
 .spec{display:inline-block;width:7px;height:7px;margin-right:3px}
-.gd{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-top:1px dotted #fff}
+.gd{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-top:1px dotted var(--ink)}
 .gd:first-child{border-top:0}
 .gd canvas{width:52px;height:48px;image-rendering:pixelated}
 .gd p{margin:0;font-size:11px}
@@ -80,8 +80,8 @@ select{font:12px 'Pixelify Sans',monospace;background:#000;color:#fff;border:1px
 #log li{margin-bottom:2px}
 .note{font-size:11px;margin:6px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #townView{display:block;width:100%;height:auto;aspect-ratio:240/200;image-rendering:pixelated;cursor:pointer;flex:none}
-.flash{outline:1px solid #fff;outline-offset:2px}
-#enter{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.88);display:grid;place-items:center;text-align:center;cursor:pointer;padding:16px}
+.flash{outline:1px solid var(--ink);outline-offset:2px}
+#enter{position:fixed;inset:0;z-index:10;background:rgba(221,183,135,.95);display:grid;place-items:center;text-align:center;cursor:pointer;padding:16px}
 #enter[hidden]{display:none}
 #enter .et{font:400 40px/1 Silkscreen,monospace;margin:0 0 18px}
 #enterBtn{font:400 16px/1 Silkscreen,monospace;padding:12px 28px;min-height:44px}
@@ -123,6 +123,10 @@ select{font:12px 'Pixelify Sans',monospace;background:#000;color:#fff;border:1px
 <script>
 {
 const $ = s => document.querySelector(s);
+const PAL = ['#0d0806','#1f130c','#2e1c11','#3d2616','#4e311c','#5f3c22','#714829','#835532','#96623b','#a97245','#b98353','#c69462','#d2a573','#ddb787','#e7c99c','#f1dcb6'];
+const INK = {};
+function ink(c){ if(c[0] === '!') return c.slice(1); if(INK[c]) return INK[c]; let h = c.slice(1); if(h.length === 3) h = [...h].map(x => x + x).join(''); const n = parseInt(h, 16), L = (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return INK[c] = PAL[Math.max(0, Math.min(13, Math.round((1 - Math.pow(L, .8)) * 13)))]; }
+const inkN = n => parseInt(ink('#' + (n >>> 0).toString(16).padStart(6, '0')).slice(1), 16);
 const TX = 120, G = 380, FH = 24;
 const fw = i => Math.max(90, 114 - i * 3);
 const floorY = i => G - (i + 1) * FH;
@@ -243,7 +247,7 @@ function renderTower(){
   let h = canAscend() ? `<button type="button" id="ascend" data-act="ascend" ${gc(c)}>Ascend to floor ${n + 1}: ${costTxt(c)}</button>` : `<button type="button" id="ascend" disabled>Survive Judgment ${S.wave} to ascend</button>`;
   h += `<p class="hint2">Tap a floor here or on the tower to manage it.</p>`;
   for(let i = n - 1; i >= 0; i--){
-    const f = S.floors[i], sel = R.sel === i, sp = f.spec ? `<span><i class="spec" style="background:${SPECS[f.spec].col}"></i>${SPECS[f.spec].name}</span>` : '';
+    const f = S.floors[i], sel = R.sel === i, sp = f.spec ? `<span><i class="spec" style="background:${ink(SPECS[f.spec].col)}"></i>${SPECS[f.spec].name}</span>` : '';
     h += `<div class="fl${sel ? ' sel' : ''}" id="fl${i}"><div class="fh" data-act="sel" data-i="${i}" role="button" tabindex="0" aria-expanded="${sel}"><span class="fn">Floor ${i + 1}</span><span class="hp"><i id="hp${i}"></i></span><span id="hpt${i}"></span><span>${FUP[f.lvl].name}</span>${sp}<span>${f.def.length}/${slots(i)} · ${TGT[f.tgt]}</span></div>`;
     if(sel){
       h += '<div class="fb"><div class="row">';
@@ -369,9 +373,9 @@ $('#reset').addEventListener('click', e => {
 
 function pen(ctx){
   const P = {mx:null};
-  const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
+  const dot = (x, y, c) => { ctx.fillStyle = ink(c); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
   P.dot = (x, y, c) => { dot(x, y, c); if(P.mx !== null) dot(P.mx - x, y, c); };
-  P.fill = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); if(P.mx !== null) ctx.fillRect(P.mx - x - w + 1, y, w, h); };
+  P.fill = (x, y, w, h, c) => { ctx.fillStyle = ink(c); ctx.fillRect(x, y, w, h); if(P.mx !== null) ctx.fillRect(P.mx - x - w + 1, y, w, h); };
   P.ln = (x0, y0, x1, y1, c) => {
     x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
@@ -679,14 +683,14 @@ function makeTextures(s){
   // sky: stars, sun with cloud bands
   art(s, 'sky', 240, 400, P => {
     let sd = 11; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    for(let k = 0; k < 70; k++){ const y = r() * 220, x = r() * 240; P.dot(x, y, y < 120 ? '#ffffff' : '#8a7aa8'); }
+    for(let k = 0; k < 70; k++){ const y = r() * 220, x = r() * 240; P.dot(x, y, y < 120 ? '!#f1dcb6' : '!#e7c99c'); }
     const cx = 150, cy = 250;
     const band = y => [228, 236, 246, 258, 272].some(b => y >= b && y < b + 3);
-    for(const [rr, col] of [[64, '#ff7a2f'], [56, '#ff9a4a'], [48, '#ffb347'], [38, '#ffd84a'], [26, '#ffe9a0']]){
+    for(const [rr, col] of [[64, '!#c69462'], [56, '!#e7c99c'], [48, '!#f1dcb6'], [38, '!#e7c99c'], [26, '!#f1dcb6']]){
       const n = Math.ceil(rr * 7);
       for(let k = 0; k < n; k++){ const a = k / n * Math.PI * 2, x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr); if(y < 300 && !band(y)) P.dot(x, y, col); }
     }
-    for(let y = cy - 20; y < 300; y += 4) if(!band(y)){ const hw = Math.sqrt(Math.max(0, 26 * 26 - (y - cy) * (y - cy))); if(hw > 2) P.ln(cx - hw + 2, y, cx + hw - 2, y, '#fff1c0'); }
+    for(let y = cy - 20; y < 300; y += 4) if(!band(y)){ const hw = Math.sqrt(Math.max(0, 26 * 26 - (y - cy) * (y - cy))); if(hw > 2) P.ln(cx - hw + 2, y, cx + hw - 2, y, '!#f1dcb6'); }
     [[0, 230, 110, '#c96a95'], [120, 238, 240, '#ff9a6a'], [40, 252, 200, '#a85a8a'], [90, 264, 239, '#c96a95'], [0, 276, 160, '#7a4a8a'], [20, 160, 120, '#7a4a8a'], [150, 172, 236, '#a85a8a'], [60, 120, 150, '#5a3a7a']].forEach(([x0, y, x1, c]) => P.ln(x0, y, x1, y, c));
   });
   // far ridges
@@ -724,7 +728,7 @@ const TV = $('#townView'), tc = TV.getContext('2d');
 function drawTown(){
   if(!S) return;
   const t = R ? R.t : 0, W = '#ffffff';
-  tc.fillStyle = '#000'; tc.fillRect(0, 0, 240, 200);
+  tc.fillStyle = PAL[13]; tc.fillRect(0, 0, 240, 200);
   const P = pen(tc);
   const dots = (x0, y0, x1, y1) => { if(x0 === x1) for(let y = y0; y <= y1; y += 3) P.dot(x0, y, W); else for(let x = x0; x <= x1; x += 3) P.dot(x, y0, W); };
   dots(117, 6, 117, 70); dots(123, 6, 123, 70); dots(117, 130, 117, 194); dots(123, 130, 123, 194);
@@ -767,8 +771,8 @@ class Field extends Phaser.Scene {
     this.clouds = [[20, 'cloud', 6], [140, 'cloud2', 4], [60, 'cloud2', 9], [190, 'cloud', 5]].map(([y, k, v], i) => this.add.image(i * 70, y, k).setOrigin(0).setScrollFactor(0).setDepth(-19).setAlpha(.8).setData('v', v));
     this.add.image(0, G - 40, 'ridges').setOrigin(0, 1).setScrollFactor(1, .35).setDepth(-15);
     this.add.image(0, G, 'horizon').setOrigin(0, 1).setDepth(-10);
-    this.add.rectangle(120, G + 60, 240, 120, 0x000000).setDepth(-5);
-    this.add.rectangle(120, G + .5, 240, 1, 0xffffff).setDepth(-5);
+    this.add.rectangle(120, G + 60, 240, 120, 0xd2a573).setDepth(-5);
+    this.add.rectangle(120, G + .5, 240, 1, 0x1f130c).setDepth(-5);
     [[76, 'hut'], [60, 'palm'], [168, 'hut'], [184, 'palm']].forEach(([x, k]) => this.add.image(x, G, k).setOrigin(.5, 1).setDepth(-4));
     this.towerImg = this.add.image(TX, G, 'spark').setOrigin(.5, 1).setDepth(1);
     this.defs = this.add.container(0, 0).setDepth(2);
@@ -1005,7 +1009,7 @@ class Field extends Phaser.Scene {
     const fr = Math.floor(time / (a.type === 'arch' ? 170 : a.dashing ? 60 : 110) + a.ph * 3), fm = fr % 16;
     a.spr.setTexture(a.type + (a.type === 'throne' ? (fm === 0 ? 1 : fm >= 8 && fm < 11 ? 2 : 0) : [0, 1, 2, 1][fr % 4]));
     if(a.type === 'throne') a.spr.rotation += dt * 1.2;
-    if(!a.flash){ const tn = a.enraged ? 0xff9090 : a.slow > 0 ? 0x9fe0ff : a.silence > 0 ? 0x888888 : 0; if(tn) a.spr.setTint(tn); else a.spr.clearTint(); }
+    if(!a.flash){ a.spr.clearTint(); a.spr.setAlpha(a.silence > 0 ? .45 : a.slow > 0 ? .65 : 1); if(a.enraged) a.spr.setScale(1 + .06 * Math.sin(time / 90)); }
     if(a.tf >= 0){
       this.dash(a.spr.x, a.spr.y, tx, ty, a.type === 'arch' || a.dashing ? 0xff5a4a : 0xffffff, a.type === 'arch' ? .35 : .2);
       if(a.type !== 'arch'){ const e = TX + a.side * fw(a.tf) / 2; this.ind.fillStyle(0xff5a4a, .8).fillTriangle(e + a.side * 6, ty - 3, e + a.side * 6, ty + 3, e + a.side, ty); }
@@ -1122,7 +1126,14 @@ function start(data){
   setInterval(() => { R.t++; drawTown(); }, 250);
   window.claude?.hot?.snapshot?.(() => JSON.parse(JSON.stringify(S)));
   if(window.Phaser){
-    new Phaser.Game({type:Phaser.AUTO, parent:'game', pixelArt:true, backgroundColor:'#000000',
+    const GP = Phaser.GameObjects.Graphics.prototype, ls = GP.lineStyle, fs = GP.fillStyle;
+    GP.lineStyle = function(w, c, a){ return ls.call(this, w, inkN(c), a); };
+    GP.fillStyle = function(c, a){ return fs.call(this, inkN(c), a); };
+    const IP = Phaser.GameObjects.Image.prototype, stf = IP.setTintFill;
+    IP.setTintFill = function(c){ return stf.call(this, inkN(c)); };
+    const CP = Phaser.Cameras.Scene2D.Camera.prototype, cf = CP.flash;
+    CP.flash = function(d, r, g, b, f, cb, cx){ return cf.call(this, d, 241, 220, 182, f, cb, cx); };
+    new Phaser.Game({type:Phaser.AUTO, parent:'game', pixelArt:true, backgroundColor:'#ddb787',
       scale:{mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH, width:240, height:400}, scene:Field});
   } else $('#game').textContent = 'The game engine could not load. Check your connection and reload.';
 }
