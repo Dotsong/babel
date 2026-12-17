@@ -358,6 +358,15 @@ function noise(o){
   env(g, t, a, o.g || .3, d);
   s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05);
 }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function chime(notes, t, step, g, dec, metal){
+  notes.forEach((m, i) => {
+    const f = mtof(m), tt = t + i * step, last = i === notes.length - 1;
+    tone({t:tt, f, d:dec * (last ? 1.4 : 1), g});
+    tone({t:tt, f:f * (metal ? 2.41 : 2.76), d:dec * .4, g:g * .3});
+    tone({t:tt, f:f * (metal ? 3.93 : 5.4), d:dec * .2, g:g * .12});
+  });
+}
 const VOW = {a:[[800,1,7],[1150,.55,9],[2900,.25,12]], e:[[300,1,7],[2300,.45,12],[3000,.3,12]], o:[[450,1,7],[800,.6,9],[2830,.12,12]]};
 function voice(o){
   const c = AU.ctx, t = o.t, d = o.d, osc = c.createOscillator(), src = c.createGain(), out = c.createGain();
@@ -376,10 +385,10 @@ const SFX = {
   bolt: t => { tone({t, type:'sawtooth', f:240, f2:90, d:.18, g:.12, lp:1200}); tone({t, f:130, f2:55, d:.2, g:.25}); noise({t, d:.08, g:.18, type:'lowpass', f:900}); },
   hit: t => noise({t, d:.03, g:.07, type:'highpass', f:2500}),
   fire: t => noise({t, a:.04, d:.25, g:.07, f:600, f2:2400, q:1.5}),
-  die_cherub: t => { const f = mtof([86, 88, 91, 93, 95, 98][Math.floor(Math.random() * 6)]); tone({t, f, d:.9, g:.06}); tone({t, f:f * 2.76, d:.4, g:.02}); tone({t:t + .06, f:f * 1.5, d:.7, g:.03}); const p = 620 + Math.random() * 180; voice({t, f:p, f2:p * .45, d:.38 + Math.random() * .12, g:.32, vowel:'a', v2:'o', fs:1.3, vib:[9, 18], breath:.05}); },
-  die_seraph: t => { noise({t, a:.02, d:.45, g:.2, f:2400, f2:300, q:.8}); tone({t, type:'sawtooth', f:320, f2:80, d:.4, g:.06, lp:900}); const p = 820 + Math.random() * 200; voice({t, f:p, f2:p * .28, d:.6, g:.3, vowel:'e', v2:'a', fs:1.15, wave:'square', vib:[14, 40], breath:.08}); voice({t:t + .02, f:p * 1.06, f2:p * .3, d:.55, g:.18, vowel:'e', fs:1.2, det:30, vib:[11, 30]}); },
-  die_ophan: t => { [1, 2.41, 3.93, 5.4].forEach((m, i) => tone({t, f:310 * m, d:1.4 - i * .25, g:.08 / (i + 1)})); noise({t, d:.12, g:.2, type:'highpass', f:1800}); [0, 3, 7, 11].forEach((s, i) => voice({t:t + i * .03, f:mtof(64 + s), f2:mtof(52 + s), d:1.1, g:.13, vowel:'o', v2:'a', fs:.95 + i * .06, det:(i - 1.5) * 12, vib:[5 + i, 10]})); },
-  die_arch: t => { voice({t, f:200, f2:55, d:1.9, g:.45, vowel:'a', v2:'o', fs:.8, vib:[6, 14], breath:.12}); voice({t:t + .04, f:400, f2:110, d:1.7, g:.22, vowel:'a', v2:'o', fs:.9, det:-15, vib:[5.5, 20]}); voice({t:t + .08, f:300, f2:82, d:1.8, g:.18, vowel:'o', fs:.85, det:10, vib:[6.5, 12]}); [57, 61, 64, 69].forEach((m, i) => tone({t:t + i * .04, type:'triangle', f:mtof(m + 12), f2:mtof(m), ft:2.2, a:.25, d:2.2, g:.07, lp:2400})); tone({t, f:70, f2:35, d:1.6, g:.4}); noise({t, a:.05, d:1.4, g:.2, type:'lowpass', f:500, f2:80}); [93, 98, 100].forEach((m, i) => tone({t:t + .3 + i * .18, f:mtof(m), d:1.2, g:.05})); },
+  die_cherub: t => chime(pick([[86, 90, 93], [93, 90, 86], [86, 87, 90], [90, 93, 98]]), t, .07, .06, .7),
+  die_seraph: t => { noise({t, a:.02, d:.3, g:.08, f:2400, f2:600, q:.8}); chime(pick([[98, 94, 90], [93, 94, 90], [98, 93, 87]]), t, .06, .06, .6); },
+  die_ophan: t => { noise({t, d:.06, g:.08, type:'highpass', f:2500}); chime(pick([[81, 87, 93], [81, 82, 86]]), t, .1, .07, 1.2, 1.35); },
+  die_arch: t => { tone({t, f:70, f2:38, d:1.2, g:.3}); chime([74, 78, 81], t, .2, .11, 2.2); chime([62, 66, 69], t + .02, .2, .07, 2.4); },
   crumble: t => { for(let i = 0; i < 6; i++) noise({t:t + i * .09 + Math.random() * .05, d:.25, g:.22, type:'lowpass', f:400 - i * 30}); tone({t, f:60, f2:30, d:.8, g:.35}); },
   build: t => { for(let i = 0; i < 3; i++){ noise({t:t + i * .11, d:.05, g:.25, f:1800, q:3}); tone({t:t + i * .11, f:420, f2:300, d:.06, g:.12}); } tone({t:t + .36, f:mtof(74), d:.6, g:.08}); tone({t:t + .44, f:mtof(81), d:.8, g:.07}); },
   raise: t => { for(let i = 0; i < 4; i++){ noise({t:t + i * .1, d:.06, g:.25, f:1200 + i * 200, q:3}); tone({t:t + i * .1, f:300 + i * 40, d:.07, g:.12}); } [62, 66, 69, 74].forEach((m, i) => tone({t:t + .45 + i * .08, type:'triangle', f:mtof(m), d:.7, g:.07, lp:3000})); },
