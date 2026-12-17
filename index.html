@@ -110,8 +110,8 @@ const B = [
   {id:'alch', name:'Alchemist', max:3, desc:l=>`Pitch fire: ${20+l*15} damage to every angel in view`, cost:l=>({bitumen:30+l*20,halo:1+l*2})},
 ];
 const W = {
-  archer:{name:'Archer', need:'barracks', cost:{brick:10,bitumen:4}, range:95, dmg:4, rate:700, tex:'arrow', spd:240},
-  ballista:{name:'Ballista', need:'forge', cost:{brick:20,feather:3}, range:150, dmg:20, rate:1900, tex:'bolt', spd:300},
+  archer:{name:'Archer', need:'barracks', cost:{brick:10,bitumen:4}, range:95, dmg:4, rate:700, tex:'arrow', spd:560},
+  ballista:{name:'Ballista', need:'forge', cost:{brick:20,feather:3}, range:150, dmg:20, rate:1900, tex:'bolt', spd:720},
 };
 const A = {
   cherub:{name:'cherubs', hp:6, spd:38, dps:2, range:8, drop:{brick:1}},
@@ -535,11 +535,12 @@ function wing(P, sx, sy, tx, ty, bx, by, cx, cy, c, cd, n){
 const C = {wing:'#ece6ff', wingD:'#9a90c8', skin:'#f6cfae', pink:'#f59ac0', pinkD:'#c96a95', halo:'#ffd84a', fire:'#ff7a2f', fireD:'#e0401f', yel:'#ffe27a', gold:'#e8b23a', goldD:'#a8741a', eye:'#ffffff', blue:'#5a8cff', robe:'#f4f1ff', robeD:'#b9b2dd', steel:'#c9d3e8', steelD:'#8a93a8', blade:'#9fe0ff', bladeD:'#4aa3d8', brick:'#d0643a', brickD:'#8a3a1c', sand:'#e0b070', sandD:'#a07a40', wood:'#b08850', woodD:'#7a5a30', leaf:'#7cc04a', leafD:'#4a8a2a'};
 
 function makeTextures(s){
-  for(const f of [0, 1]){
+  for(const f of [0, 1, 2]){
+    const p = f / 2, j = [0, 1, -1][f];
     art(s, 'cherub' + f, 28, 26, P => {
       P.ell(13.5, 2.5, 4.5, 1.5, C.halo);
       P.sym(27, () => {
-        wing(P, 10, 12, 1, f ? 23 : 1, 10, 18, f ? 2 : 3, f ? 13 : 10, C.wing, C.wingD, 3);
+        wing(P, 10, 12, 1 - p, 1 + 22 * p, 10, 18, 3 - p, 10 + 3 * p, C.wing, C.wingD, 3);
         P.ln(12, 12, 9, 21, C.pink); P.curve(9, 21, 11, 23, 13, 21, C.pink);
         P.ln(12, 14, 11, 20, C.pinkD);
         P.ln(11, 14, 9, 16, C.skin);
@@ -549,13 +550,13 @@ function makeTextures(s){
       P.circ(13.5, 7.5, 3.5, C.skin);
       P.ln(12, 4, 15, 4, C.yel);
     });
-    const fc = f ? C.fireD : C.fire, fd = f ? C.fire : C.fireD;
+    const fc = f === 1 ? C.fireD : C.fire, fd = f === 1 ? C.fire : f === 2 ? C.yel : C.fireD;
     art(s, 'seraph' + f, 34, 30, P => {
       P.sym(33, () => {
-        wing(P, 13, 12, 2 + f, 1, 15, 9, 5, 9, fc, fd, 3);
-        wing(P, 11, 15, 0, 14 + f, 12, 18, 6, 11, fd, fc, 3);
-        wing(P, 13, 18, 3, 29 - f, 15, 21, 5, 21, fc, fd, 3);
-        P.curve(16, 11, 14, 8 - f, 16, 4 + f, C.yel);
+        wing(P, 13, 12, 2 + j, 1, 15, 9, 5, 9 + j, fc, fd, 3);
+        wing(P, 11, 15, Math.max(0, -j), 14 + j, 12, 18, 6, 11, fd, fc, 3);
+        wing(P, 13, 18, 3 + j, 29 - Math.max(0, j), 15, 21, 5, 21 - j, fc, fd, 3);
+        P.curve(16, 11, 14 + j, 8 - j, 16, 4 + j, C.yel);
       });
       P.ell(16.5, 15, 5, 3, C.yel);
       P.circ(16.5, 15, 1.5, C.blue);
@@ -570,15 +571,15 @@ function makeTextures(s){
         const a = k * Math.PI / 4;
         P.ln(c + Math.cos(a) * 3, c + Math.sin(a) * 3, c + Math.cos(a) * 12, c + Math.sin(a) * 12, C.goldD);
         const b = a + Math.PI / 8, ex = c + Math.cos(b) * 14.5, ey = c + Math.sin(b) * 14.5;
-        if(f){ P.ln(ex - Math.sin(b) * 1.5, ey + Math.cos(b) * 1.5, ex + Math.sin(b) * 1.5, ey - Math.cos(b) * 1.5, C.eye); }
-        else { P.circ(ex, ey, 1.5, C.eye); P.dot(ex, ey, C.blue); }
+        if(f === 1){ P.ln(ex - Math.sin(b) * 1.5, ey + Math.cos(b) * 1.5, ex + Math.sin(b) * 1.5, ey - Math.cos(b) * 1.5, C.eye); }
+        else { P.circ(ex, ey, 1.5, C.eye); P.dot(ex + (f === 2 ? Math.round(Math.cos(b + 1.6)) : 0), ey + (f === 2 ? Math.round(Math.sin(b + 1.6)) : 0), C.blue); }
       }
     });
     art(s, 'arch' + f, 52, 48, P => {
       P.ell(25.5, 2.5, 6, 2, C.halo);
       P.sym(51, () => {
-        wing(P, 17, 15, 1, f ? 40 : 0, 18, 27, f ? 3 : 6, f ? 17 : 11, C.wing, C.wingD, 5);
-        wing(P, 18, 17, 7, f ? 34 : 7, 19, 25, f ? 8 : 9, f ? 20 : 14, C.wingD, C.wingD, 3);
+        wing(P, 17, 15, 1, 40 * p, 18, 27, 6 - 3 * p, 11 + 6 * p, C.wing, C.wingD, 5);
+        wing(P, 18, 17, 7, 7 + 27 * p, 19, 25, 9 - p, 14 + 6 * p, C.wingD, C.wingD, 3);
         P.ln(23, 13, 19, 15, C.steel); P.curve(19, 15, 15, 16, 16, 21, C.steel);
         P.ln(21, 15, 21, 24, C.steel); P.curve(21, 24, 23, 27, 25, 27, C.steel);
         P.ln(23, 17, 23, 23, C.steelD);
@@ -634,6 +635,7 @@ class Field extends Phaser.Scene {
     [[10,'hut'],[26,'palm'],[44,'hut'],[196,'hut'],[214,'palm'],[230,'hut']].forEach(([x,k]) => this.add.image(x, G, k).setOrigin(.5, 1).setDepth(-4));
     this.tower = this.add.container(0, 0).setDepth(2);
     this.bars = this.add.graphics().setDepth(8);
+    this.trails = this.add.graphics().setDepth(6);
     this.drawTower();
   }
   drawTower(){
@@ -655,6 +657,17 @@ class Field extends Phaser.Scene {
     const hp = d.hp * hmult() * (wave ? 1 + .2 * (S.wave - 1) : 1);
     const spr = this.add.image(20 + Math.random() * 200, cam.scrollY - 16, type + '0').setDepth(5);
     R.angels.push({type, d, spr, hp, max:hp, wave, off:(Math.random() - .5) * (FW(S.b.widen) - 12), ph:Math.random() * 6, alive:true, fire:Math.random()});
+  }
+  impact(s, nx, ny){
+    const a = s.tgt, kb = s.big ? 10 : 3;
+    if(a.alive){ a.spr.x += nx * kb; a.spr.y += ny * kb; }
+    for(let i = 0; i < (s.big ? 7 : 3); i++){
+      const p = this.add.image(a.spr.x, a.spr.y, 'spark').setDepth(9);
+      const ang = Math.atan2(ny, nx) + (Math.random() - .5) * 1.8, sp = 6 + Math.random() * (s.big ? 22 : 12);
+      this.tweens.add({targets:p, x:p.x + Math.cos(ang) * sp, y:p.y + Math.sin(ang) * sp, alpha:0, duration:160 + Math.random() * 120, onComplete:() => p.destroy()});
+    }
+    if(s.big) this.cameras.main.shake(60, .003);
+    this.hit(a, s.dmg);
   }
   hit(a, dmg){
     if(!a.alive) return;
@@ -752,8 +765,8 @@ class Field extends Phaser.Scene {
           }
         }
       }
-      const fr = Math.floor(time / (a.type === 'arch' ? 220 : 140) + a.ph);
-      a.spr.setTexture(a.type + (a.type === 'ophan' ? (fr % 12 === 0 ? 1 : 0) : fr % 2));
+      const fr = Math.floor(time / (a.type === 'arch' ? 170 : a.type === 'seraph' ? 90 : 110) + a.ph * 3), fm = fr % 16;
+      a.spr.setTexture(a.type + (a.type === 'ophan' ? (fm === 0 ? 1 : fm >= 8 && fm < 11 ? 2 : 0) : a.type === 'seraph' ? fr % 3 : [0, 1, 2, 1][fr % 4]));
       if(a.type === 'ophan') a.spr.rotation += dt * 1.5;
       if(a.max >= 40){
         const w = a.type === 'arch' ? 18 : 10;
@@ -776,16 +789,21 @@ class Field extends Phaser.Scene {
         if(!best){ R.cd[key] = 100; continue; }
         R.cd[key] = wd.rate;
         play(w === 'archer' ? 'arrow' : 'bolt');
-        R.shots.push({spr:this.add.image(ox, oy, wd.tex).setDepth(7), tgt:best, dmg:wd.dmg * (w === 'archer' ? bm : fm), spd:wd.spd});
+        R.shots.push({spr:this.add.image(ox, oy, wd.tex).setDepth(7).setRotation(Math.atan2(best.spr.y - oy, best.spr.x - ox)), tgt:best, dmg:wd.dmg * (w === 'archer' ? bm : fm), spd:wd.spd, big:w === 'ballista'});
+        const mf = this.add.image(ox, oy, 'spark').setDepth(9).setScale(w === 'archer' ? 3 : 5);
+        this.tweens.add({targets:mf, scale:0, alpha:0, duration:90, onComplete:() => mf.destroy()});
       }
     });
 
+    this.trails.clear();
     for(const s of R.shots){
       if(!s.tgt.alive){ s.spr.destroy(); s.dead = true; continue; }
-      const dx = s.tgt.spr.x - s.spr.x, dy = s.tgt.spr.y - s.spr.y, d = Math.hypot(dx, dy);
-      if(d < 5){ this.hit(s.tgt, s.dmg); s.spr.destroy(); s.dead = true; continue; }
-      const st = s.spd * dt;
-      s.spr.x += dx / d * st; s.spr.y += dy / d * st; s.spr.rotation = Math.atan2(dy, dx);
+      const dx = s.tgt.spr.x - s.spr.x, dy = s.tgt.spr.y - s.spr.y, d = Math.hypot(dx, dy) || 1, st = s.spd * dt, nx = dx / d, ny = dy / d;
+      if(d < 6 || st >= d){ this.impact(s, nx, ny); s.spr.destroy(); s.dead = true; continue; }
+      s.spr.x += nx * st; s.spr.y += ny * st; s.spr.rotation = Math.atan2(dy, dx);
+      const L = s.big ? 18 : 11;
+      this.trails.lineStyle(s.big ? 2 : 1, 0xffffff, .55).lineBetween(s.spr.x - nx * L, s.spr.y - ny * L, s.spr.x, s.spr.y);
+      this.trails.lineStyle(1, 0xffffff, .2).lineBetween(s.spr.x - nx * L * 2, s.spr.y - ny * L * 2, s.spr.x - nx * L, s.spr.y - ny * L);
     }
     R.shots = R.shots.filter(s => !s.dead);
     R.angels = R.angels.filter(a => a.alive);
