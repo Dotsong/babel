@@ -1,5 +1,5 @@
 <title>Babel prototype</title>
-<meta name="claude:search" content="A playable greybox prototype of a pixel-art tower defense game built in Phaser. Angels descend endlessly on a growing tower of Babel on the left; on the right compact dropdown menus sit above a bird's-eye map of the town, raises and widens floors, mounts archers and ballistae, and calls tougher waves for rare resources. Failing a wave collapses the top floors. Everything is black with white outlines and pixel-font text, and the art is coloured pixel line drawing; only the angels and buildings are in colour. Synthesised sound effects and a looping Middle Eastern-style music track. Similar to idle and incremental tower defense games.">
+<meta name="claude:search" content="A playable greybox prototype of a pixel-art tower defense game built in Phaser. Angels descend endlessly on a growing tower of Babel on the left; on the right compact dropdown menus sit above a bird's-eye map of the town, raises and widens floors, mounts archers and ballistae, and calls tougher waves for rare resources. Failing a wave collapses the top floors. Everything is black with white outlines and pixel-font text, and the art is coloured pixel line drawing; only the angels and buildings are in colour. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -407,49 +407,66 @@ function play(name){
   AU.last[name] = now;
   try{ SFX[name](now + .01); }catch(e){}
 }
-const BPM = 84, STEP = 60 / BPM / 2, HIJAZ = [0, 1, 4, 5, 7, 8, 10];
+const BPM = 100, STEP = 60 / BPM / 2, HIJAZ = [0, 1, 4, 5, 7, 8, 10];
 const deg = d => 62 + Math.floor(d / 7) * 12 + HIJAZ[((d % 7) + 7) % 7];
 const MEL = '0.1.2.10234.321.4.543.2.1210....4.456.54543.234.32123.210.......';
 const CH = [[50,54,57],[51,55,58],[48,51,55],[50,54,57]];
-function pluck(f, t, g, bright){
-  const c = AU.ctx, o = c.createOscillator(), o2 = c.createOscillator(), fl = c.createBiquadFilter(), g2 = c.createGain(), gn = c.createGain();
-  o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2.002;
-  fl.type = 'lowpass'; fl.Q.value = 3; fl.frequency.setValueAtTime(bright, t); fl.frequency.exponentialRampToValueAtTime(Math.max(200, f * 1.2), t + .25);
-  g2.gain.value = .3; o2.connect(g2); g2.connect(fl); o.connect(fl); fl.connect(gn); gn.connect(AU.mus);
-  gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + .004); gn.gain.exponentialRampToValueAtTime(.0001, t + .7);
-  o.start(t); o2.start(t); o.stop(t + .75); o2.stop(t + .75);
+function synth(o){
+  const c = AU.ctx, t = o.t, a = o.a || .005, out = c.createGain(), fl = c.createBiquadFilter(), types = o.types || ['sawtooth'];
+  const end = o.sus ? t + o.d + (o.rel || .3) : t + a + o.d;
+  fl.type = 'lowpass'; fl.Q.value = o.q || 2; fl.frequency.setValueAtTime(o.lp, t);
+  if(o.lp2) fl.frequency.exponentialRampToValueAtTime(o.lp2, t + a + o.d);
+  fl.connect(out);
+  (o.det || [0]).forEach((de, i) => {
+    const osc = c.createOscillator(); osc.type = types[i % types.length]; osc.frequency.value = o.f; osc.detune.value = de;
+    if(o.vib){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(osc.detune); l.start(t); l.stop(end + .05); }
+    osc.connect(fl); osc.start(t); osc.stop(end + .05);
+  });
+  out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(o.g, t + a);
+  if(o.sus){ out.gain.setValueAtTime(o.g, t + o.d); out.gain.exponentialRampToValueAtTime(.0001, end); }
+  else out.gain.exponentialRampToValueAtTime(.0001, end);
+  (Array.isArray(o.dest) ? o.dest : [o.dest || AU.mus]).forEach(dn => out.connect(dn));
 }
-function pad(f, t, dur, g){
-  const c = AU.ctx, gn = c.createGain(), fl = c.createBiquadFilter();
-  fl.type = 'lowpass'; fl.frequency.value = 1800; fl.connect(gn); gn.connect(AU.mus);
-  gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 1.6); gn.gain.setValueAtTime(g, t + dur - 1); gn.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.2);
-  [-8, 0, 8].forEach(de => { const o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = de; v.frequency.value = 4.5 + Math.random(); vg.gain.value = 3; v.connect(vg); vg.connect(o.detune); o.connect(fl); o.start(t); v.start(t); o.stop(t + dur + 1.3); v.stop(t + dur + 1.3); });
+const bass = (m, t, g) => synth({t, f:mtof(m), d:STEP * .85, g, det:[-7, 7], lp:1100, lp2:160, q:7, dest:AU.pump});
+const pad = (chord, t, dur, g) => chord.forEach(m => synth({t, f:mtof(m + 12), a:.8, d:dur, sus:true, rel:1.2, g, det:[-15, -7, 0, 7, 15], dest:AU.padF}));
+const arp = (m, t, g) => synth({t, f:mtof(m), d:.12, g, types:['square'], lp:3800, lp2:900, q:3, dest:[AU.mus, AU.dly]});
+const lead = (m, t, g) => synth({t, f:mtof(m), a:.012, d:STEP * 1.6, g, types:['sawtooth', 'square'], det:[-9, 9], lp:3200, lp2:1300, q:2, vib:[5.5, 12], dest:[AU.mus, AU.dly, AU.wet]});
+function kick(t, g){
+  tone({t, f:150, f2:42, ft:.12, d:.32, g, dest:AU.mus});
+  tone({t, type:'square', f:1200, f2:200, d:.015, g:g * .12, lp:3000, dest:AU.mus});
+  const p = AU.pump.gain; p.cancelScheduledValues(t); p.setValueAtTime(.3, t); p.linearRampToValueAtTime(1, t + STEP * .9);
 }
-const bell = (f, t, g) => { tone({t, f, d:1.6, g, dest:AU.mus}); tone({t, f:f * 2.76, d:.5, g:g * .3, dest:AU.mus}); };
-const doum = (t, g) => { tone({t, f:110, f2:48, d:.35, g, dest:AU.mus}); noise({t, d:.06, g:g * .3, type:'lowpass', f:600, dest:AU.mus}); };
-const tek = (t, g) => { noise({t, d:.05, g, f:2800, q:2, dest:AU.mus}); tone({t, f:520, f2:380, d:.04, g:g * .4, dest:AU.mus}); };
-const riq = (t, g) => noise({t, d:.08, g, type:'highpass', f:7000, dest:AU.mus});
+function snare(t, g){
+  noise({t, d:.16, g, f:1900, q:.7, dest:AU.mus});
+  noise({t, d:.12, g:g * 1.6, f:1700, q:.7, dest:AU.wet});
+  tone({t, type:'triangle', f:220, f2:150, d:.1, g:g * .5, dest:AU.mus});
+}
+const hat = (t, g, open) => noise({t, d:open ? .18 : .035, g, type:'highpass', f:open ? 7000 : 9000, dest:AU.mus});
 function playStep(s, t, loop){
   const hot = !!(R && R.wave.active), b = s % 8, chord = CH[Math.floor(s / 16)];
-  if(s % 16 === 0){ chord.forEach(m => pad(mtof(m + 12), t, STEP * 16, hot ? .05 : .035)); AU.droneF.frequency.setTargetAtTime(hot ? 950 : 520, t, 1); }
-  if(b === 0) pluck(mtof(chord[0] - 12), t, .2, 900);
-  const n = MEL[s];
-  if(n !== '.'){
-    if(loop % 2 === 0 || hot) pluck(mtof(deg(+n) + (loop % 2 && hot ? 12 : 0)), t, hot ? .15 : .11, 2600);
-    else if(b % 2 === 0) bell(mtof(deg(+n) + 24), t, .022);
+  if(s % 16 === 0){ pad(chord, t, STEP * 16, hot ? .045 : .035); AU.padF.frequency.setTargetAtTime(hot ? 2600 : 1100, t, 1.5); }
+  bass(chord[0] - 12 + (b % 2 ? 12 : 0), t, hot ? .22 : .17);
+  if(b % 2 === 0) kick(t, hot ? .9 : .7);
+  if(b === 2 || b === 6) snare(t, .26);
+  hat(t + STEP / 2, .06, hot && b % 2 === 1);
+  if(hot) hat(t, .03, false);
+  if(loop % 2 === 1 || hot){
+    const notes = [chord[0], chord[1], chord[2], chord[1]].map(m => m + 24);
+    arp(notes[(s * 2) % 4], t, .035); arp(notes[(s * 2 + 1) % 4], t + STEP / 2, .035);
   }
-  if(b === 0 || b === 4) doum(t, hot ? .5 : .32);
-  if(b === 1 || b === 3 || b === 6) tek(t, hot ? .16 : .09);
-  if(hot){ if(b === 7) doum(t, .28); riq(t + STEP / 2, .04); if(b % 2) riq(t, .05); }
+  const n = MEL[s];
+  if(n !== '.' && (loop % 2 === 0 || hot)) lead(deg(+n) + (hot ? 12 : 0), t, hot ? .07 : .055);
 }
 function startMusic(){
-  const c = AU.ctx, dl = c.createBiquadFilter(), dg = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-  dl.type = 'lowpass'; dl.frequency.value = 520; dl.Q.value = 2;
-  dg.gain.setValueAtTime(.0001, c.currentTime); dg.gain.exponentialRampToValueAtTime(.1, c.currentTime + 4);
-  dl.connect(dg); dg.connect(AU.mus);
-  [[38, -6], [38, 6], [45, 0]].forEach(([m, de]) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = de; o.connect(dl); o.start(); });
-  lfo.frequency.value = .07; lg.gain.value = 250; lfo.connect(lg); lg.connect(dl.frequency); lfo.start();
-  AU.droneF = dl; AU.step = 0; AU.next = c.currentTime + .3;
+  const c = AU.ctx;
+  AU.pump = c.createGain(); AU.pump.connect(AU.mus);
+  AU.padF = c.createBiquadFilter(); AU.padF.type = 'lowpass'; AU.padF.frequency.value = 1100; AU.padF.Q.value = 4; AU.padF.connect(AU.pump);
+  AU.dly = c.createDelay(1); AU.dly.delayTime.value = STEP * 1.5;
+  const fb = c.createGain(), df = c.createBiquadFilter(), dw = c.createGain();
+  fb.gain.value = .4; df.type = 'lowpass'; df.frequency.value = 2800; dw.gain.value = .35;
+  AU.dly.connect(df); df.connect(fb); fb.connect(AU.dly); df.connect(dw); dw.connect(AU.mus);
+  AU.wet = c.createGain(); AU.wet.gain.value = 1; AU.wet.connect(AU.rev);
+  AU.step = 0; AU.next = c.currentTime + .3;
   setInterval(() => {
     if(c.state !== 'running') return;
     if(AU.next < c.currentTime) AU.next = c.currentTime + .05;
