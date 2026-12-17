@@ -358,15 +358,28 @@ function noise(o){
   env(g, t, a, o.g || .3, d);
   s.start(t, Math.random() * 1.5); s.stop(t + a + d + .05);
 }
+const VOW = {a:[[800,1,7],[1150,.55,9],[2900,.25,12]], e:[[300,1,7],[2300,.45,12],[3000,.3,12]], o:[[450,1,7],[800,.6,9],[2830,.12,12]]};
+function voice(o){
+  const c = AU.ctx, t = o.t, d = o.d, osc = c.createOscillator(), src = c.createGain(), out = c.createGain();
+  osc.type = o.wave || 'sawtooth'; osc.frequency.setValueAtTime(o.f, t); osc.frequency.exponentialRampToValueAtTime(o.f2, t + d);
+  if(o.det) osc.detune.value = o.det;
+  if(o.vib){ const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.setValueAtTime(o.vib[1] * .2, t); lg.gain.linearRampToValueAtTime(o.vib[1], t + d); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + d + .05); }
+  osc.connect(src);
+  for(const [F, gn, Q] of VOW[o.vowel]){ const bp = c.createBiquadFilter(), fg = c.createGain(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(F * (o.fs || 1), t); if(o.v2) bp.frequency.linearRampToValueAtTime(VOW[o.v2][VOW[o.vowel].findIndex(v => v[0] === F)][0] * (o.fs || 1), t + d); bp.Q.value = Q; fg.gain.value = gn; src.connect(bp); bp.connect(fg); fg.connect(out); }
+  out.connect(o.dest || AU.sfx);
+  out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(o.g, t + .03); out.gain.exponentialRampToValueAtTime(o.g * .6, t + d * .6); out.gain.exponentialRampToValueAtTime(.0001, t + d);
+  osc.start(t); osc.stop(t + d + .05);
+  if(o.breath) noise({t, a:.01, d:d * .8, g:o.breath, f:2200 * (o.fs || 1), q:1.2});
+}
 const SFX = {
   arrow: t => { noise({t, d:.06, g:.12, f:3200, f2:1400, q:2}); tone({t, type:'triangle', f:900, f2:380, d:.07, g:.06}); },
   bolt: t => { tone({t, type:'sawtooth', f:240, f2:90, d:.18, g:.12, lp:1200}); tone({t, f:130, f2:55, d:.2, g:.25}); noise({t, d:.08, g:.18, type:'lowpass', f:900}); },
   hit: t => noise({t, d:.03, g:.07, type:'highpass', f:2500}),
   fire: t => noise({t, a:.04, d:.25, g:.07, f:600, f2:2400, q:1.5}),
-  die_cherub: t => { const f = mtof([86, 88, 91, 93, 95, 98][Math.floor(Math.random() * 6)]); tone({t, f, d:.9, g:.08}); tone({t, f:f * 2.76, d:.4, g:.025}); tone({t:t + .06, f:f * 1.5, d:.7, g:.04}); },
-  die_seraph: t => { noise({t, a:.02, d:.45, g:.2, f:2400, f2:300, q:.8}); tone({t, type:'sawtooth', f:320, f2:80, d:.4, g:.06, lp:900}); },
-  die_ophan: t => { [1, 2.41, 3.93, 5.4].forEach((m, i) => tone({t, f:310 * m, d:1.4 - i * .25, g:.08 / (i + 1)})); noise({t, d:.12, g:.2, type:'highpass', f:1800}); },
-  die_arch: t => { [57, 61, 64, 69].forEach((m, i) => tone({t:t + i * .04, type:'triangle', f:mtof(m + 12), f2:mtof(m), ft:2.2, a:.25, d:2.2, g:.07, lp:2400})); tone({t, f:70, f2:35, d:1.6, g:.4}); noise({t, a:.05, d:1.4, g:.2, type:'lowpass', f:500, f2:80}); [93, 98, 100].forEach((m, i) => tone({t:t + .3 + i * .18, f:mtof(m), d:1.2, g:.05})); },
+  die_cherub: t => { const f = mtof([86, 88, 91, 93, 95, 98][Math.floor(Math.random() * 6)]); tone({t, f, d:.9, g:.06}); tone({t, f:f * 2.76, d:.4, g:.02}); tone({t:t + .06, f:f * 1.5, d:.7, g:.03}); const p = 620 + Math.random() * 180; voice({t, f:p, f2:p * .45, d:.38 + Math.random() * .12, g:.32, vowel:'a', v2:'o', fs:1.3, vib:[9, 18], breath:.05}); },
+  die_seraph: t => { noise({t, a:.02, d:.45, g:.2, f:2400, f2:300, q:.8}); tone({t, type:'sawtooth', f:320, f2:80, d:.4, g:.06, lp:900}); const p = 820 + Math.random() * 200; voice({t, f:p, f2:p * .28, d:.6, g:.3, vowel:'e', v2:'a', fs:1.15, wave:'square', vib:[14, 40], breath:.08}); voice({t:t + .02, f:p * 1.06, f2:p * .3, d:.55, g:.18, vowel:'e', fs:1.2, det:30, vib:[11, 30]}); },
+  die_ophan: t => { [1, 2.41, 3.93, 5.4].forEach((m, i) => tone({t, f:310 * m, d:1.4 - i * .25, g:.08 / (i + 1)})); noise({t, d:.12, g:.2, type:'highpass', f:1800}); [0, 3, 7, 11].forEach((s, i) => voice({t:t + i * .03, f:mtof(64 + s), f2:mtof(52 + s), d:1.1, g:.13, vowel:'o', v2:'a', fs:.95 + i * .06, det:(i - 1.5) * 12, vib:[5 + i, 10]})); },
+  die_arch: t => { voice({t, f:200, f2:55, d:1.9, g:.45, vowel:'a', v2:'o', fs:.8, vib:[6, 14], breath:.12}); voice({t:t + .04, f:400, f2:110, d:1.7, g:.22, vowel:'a', v2:'o', fs:.9, det:-15, vib:[5.5, 20]}); voice({t:t + .08, f:300, f2:82, d:1.8, g:.18, vowel:'o', fs:.85, det:10, vib:[6.5, 12]}); [57, 61, 64, 69].forEach((m, i) => tone({t:t + i * .04, type:'triangle', f:mtof(m + 12), f2:mtof(m), ft:2.2, a:.25, d:2.2, g:.07, lp:2400})); tone({t, f:70, f2:35, d:1.6, g:.4}); noise({t, a:.05, d:1.4, g:.2, type:'lowpass', f:500, f2:80}); [93, 98, 100].forEach((m, i) => tone({t:t + .3 + i * .18, f:mtof(m), d:1.2, g:.05})); },
   crumble: t => { for(let i = 0; i < 6; i++) noise({t:t + i * .09 + Math.random() * .05, d:.25, g:.22, type:'lowpass', f:400 - i * 30}); tone({t, f:60, f2:30, d:.8, g:.35}); },
   build: t => { for(let i = 0; i < 3; i++){ noise({t:t + i * .11, d:.05, g:.25, f:1800, q:3}); tone({t:t + i * .11, f:420, f2:300, d:.06, g:.12}); } tone({t:t + .36, f:mtof(74), d:.6, g:.08}); tone({t:t + .44, f:mtof(81), d:.8, g:.07}); },
   raise: t => { for(let i = 0; i < 4; i++){ noise({t:t + i * .1, d:.06, g:.25, f:1200 + i * 200, q:3}); tone({t:t + i * .1, f:300 + i * 40, d:.07, g:.12}); } [62, 66, 69, 74].forEach((m, i) => tone({t:t + .45 + i * .08, type:'triangle', f:mtof(m), d:.7, g:.07, lp:3000})); },
@@ -377,7 +390,7 @@ const SFX = {
   pitch: t => { noise({t, a:.08, d:1.2, g:.35, type:'lowpass', f:200, f2:3000}); for(let i = 0; i < 10; i++) noise({t:t + .1 + Math.random() * .9, d:.03, g:.15, type:'highpass', f:3000}); tone({t, f:80, f2:40, d:1, g:.3}); },
   click: t => tone({t, type:'square', f:880, d:.03, g:.03, lp:2500}),
 };
-const GAP = {arrow:.06, bolt:.08, hit:.04, fire:.12, die_cherub:.05, die_seraph:.08, click:.03, crumble:.3};
+const GAP = {arrow:.06, bolt:.08, hit:.04, fire:.12, die_cherub:.12, die_seraph:.15, die_ophan:.2, click:.03, crumble:.3};
 function play(name){
   if(!AU.ctx || !AU.sfxOn || AU.ctx.state !== 'running' || !SFX[name]) return;
   const now = AU.ctx.currentTime, gap = GAP[name] || 0;
