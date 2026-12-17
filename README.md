@@ -16,6 +16,6 @@ Open `index.html` in a browser. Phaser loads from cdnjs, so you need a connectio
 - Call a wave for feathers and halo shards. Failing one collapses about a third of the tower and damages town buildings.
 - Confusion of tongues: past six floors the town loses efficiency until you build scribe houses.
 
-Black screen with white outlines and pixel-font text. Angels, the tower and the town are coloured pixel line drawings, generated in code, with a two-row town view above a dropdown building menu.
+Black screen with white outlines and pixel-font text. Angels, the tower and the town are coloured pixel line drawings, generated in code, with compact dropdown menus (buildings, tower, chronicle) above a bird's-eye map of the town around the tower's base.
 
 Numbers are placeholders and not yet balanced.
