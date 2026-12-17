@@ -1,23 +1,29 @@
 # Babel
 
-A minimalist pixel-art tower defense game where the attacks never stop. Angels descend from heaven on an ever-growing Tower of Babel (left half of the screen) while you build up the town (right half) with the resources you grind out of combat.
+A minimalist pixel-art tower defense game where the attacks never stop. Angels descend from heaven on an ever-growing Tower of Babel (left) while you build up the Lower City (right) with what you earn in combat.
 
-This is a greybox prototype of the core loop, built with [Phaser 3](https://phaser.io).
+Built with [Phaser 3](https://phaser.io). Open `index.html` in a browser (Phaser loads from cdnjs, so you need a connection).
 
-## Play
+## Gameplay
 
-Open `index.html` in a browser. Phaser loads from cdnjs, so you need a connection.
+- **Endless watch:** Watchers attack continuously and drop gold. Automatic defenders fire on their own; you can also click angels to strike them.
+- **Judgment waves:** call them when ready. Survive for gold and Aether, unlock the next tier and allow the tower to ascend. Every fifth Judgment brings an Archangel boss with lightning strikes, an enraged second phase, a boss bar and a lightning countdown.
+- **Defeat:** every floor destroyed or the Archangel lands. About half the deployed defenders are lost, one or two buildings are disabled until the town is repaired, and the Judgment doesn't advance. Upgrades, specialisations and workers are kept, and a permanent roof guard keeps earning gold.
 
-## What's in the prototype
+## Enemies
 
-- A constant trickle of weak angels drops brick and bitumen.
-- Town buildings: Buttress yard (widens the tower for more weapon slots per floor), kiln, bitumen pit, barracks, masons' guild, scribe house, feather forge, alchemist.
-- Raise floors and mount archers or ballistae per slot. Taller towers make the angels stronger.
-- Call a wave for feathers and halo shards. Failing one collapses about a third of the tower and damages town buildings.
-- Confusion of tongues: past six floors the town loses efficiency until you build scribe houses.
+Watcher (basic), Guard (tough wave attacker), Herald (dashes halfway down), Throne (shield absorbs the first hit), Virtue (heals allies), Archangel (boss). Each type favours different floors, and their attack paths are shown.
 
-Black screen with white outlines and pixel-font text. Angels, the tower and the town are coloured pixel line drawings, generated in code, with compact dropdown menus (buildings, tower, chronicle) above a bird's-eye map of the town around the tower's base.
+## Town
 
-All sound is synthesised in the browser with the Web Audio API: sound effects for combat, building and waves, plus a looping synthwave track in the Hijaz mode (four-on-the-floor kick, gated snare, pulsing saw bass, supersaw pads, delayed arpeggios and a saw lead) that intensifies during waves. Sound and music can each be toggled off.
+Barracks (archers, netters, recruitment capacity), Foundry (ballistae, piercing cannons), Masons' hall (workers, floor durability, storm spires), Temple (inquisitors, Smite). Buildings are clickable on the bird's-eye map, grow with their level, and the city's skyline expands with the overall city level.
 
-Numbers are placeholders and not yet balanced.
+## Tower
+
+Starts at three floors; each ascension costs gold and Aether. Every floor has its own health, upgrade level (3 to 6 slots, up to +75% damage), specialisation (Rangers, Siege, Sanctum) and targeting (nearest, strongest, fastest). Defenders can be moved or swapped between floors. Floors can be mended or rebuilt, and mason workers climb the scaffolding to repair and reconstruct them automatically.
+
+## Look and sound
+
+Black screen, white outlines, pixel fonts and coloured pixel line art, over a line-drawn sunset, mountains, pine forests and city skyline. All sound is synthesised in the browser: sound effects for combat, building and waves, plus a looping synthwave track in the Hijaz mode that intensifies during Judgments.
+
+Progress saves automatically in the browser, and saves from the earlier prototype are converted.
