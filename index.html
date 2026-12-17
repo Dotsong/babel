@@ -66,9 +66,15 @@ button.gold:hover:not(:disabled){background:#000;color:#fff}
 #tongues{margin:0;font-size:11px;flex:none}
 #townView{display:block;width:100%;height:auto;aspect-ratio:240/200;image-rendering:pixelated;cursor:pointer;flex:none}
 .bld.flash{outline:1px solid #fff;outline-offset:2px}
+#enter{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.88);display:grid;place-items:center;text-align:center;cursor:pointer;padding:16px}
+#enter[hidden]{display:none}
+#enter .et{font:400 40px/1 Silkscreen,monospace;margin:0 0 18px}
+#enter p{margin:12px 0 0;font-size:13px}
+#enterBtn{font:400 16px/1 Silkscreen,monospace;padding:12px 28px;min-height:44px}
 @media(max-width:700px){.split{grid-template-columns:minmax(0,1fr);height:auto}#game{flex:none;height:60vh}}
 </style>
 
+<div id="enter" hidden><div><p class="et">Babel</p><button id="enterBtn" type="button">Enter</button><p>Sound and music start when you enter.</p></div></div>
 <main class="split">
   <section class="field" aria-label="Battlefield">
     <div id="game"></div>
@@ -321,7 +327,7 @@ const saveAudio = () => { try{ localStorage.setItem('babel-audio', JSON.stringif
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function impulse(c, dur, decay){ const n = Math.floor(c.sampleRate * dur), b = c.createBuffer(2, n, c.sampleRate); for(let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); } return b; }
 function audioInit(){
-  if(AU.ctx){ if(AU.ctx.state === 'suspended' && !document.hidden) AU.ctx.resume(); return; }
+  if(AU.ctx){ if(AU.ctx.state === 'suspended' && !document.hidden) AU.ctx.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
   let c; try{ c = AU.ctx = new AC(); }catch(e){ return; }
   const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .2;
@@ -334,7 +340,7 @@ function audioInit(){
   const mr = c.createGain(); mr.gain.value = .55; AU.mus.connect(mr); mr.connect(AU.rev);
   AU.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
   const nd = AU.noise.getChannelData(0); for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  if(c.state === 'suspended') c.resume();
+  if(c.state === 'suspended') c.resume().catch(() => {});
   startMusic();
 }
 function env(g, t, a, peak, d){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
@@ -484,6 +490,10 @@ document.addEventListener('keydown', audioInit);
 document.addEventListener('visibilitychange', () => { if(!AU.ctx) return; if(document.hidden) AU.ctx.suspend(); else AU.ctx.resume(); });
 document.querySelectorAll('summary').forEach(s => s.addEventListener('click', () => play('click')));
 audioUI();
+audioInit();
+function enter(){ audioInit(); if(AU.ctx) AU.ctx.resume().catch(() => {}); $('#enter').hidden = true; }
+$('#enter').addEventListener('click', enter);
+setTimeout(() => { if((AU.sfxOn || AU.musOn) && !(AU.ctx && AU.ctx.state === 'running')){ $('#enter').hidden = false; $('#enterBtn').focus(); } }, 200);
 
 function px(scene, key, rows, pal){
   const g = scene.make.graphics({x:0, y:0, add:false});
