@@ -27,6 +27,6 @@ Starts at three floors; each ascension costs gold and Aether. Every floor has it
 
 ## Look and sound
 
-Blacks, browns, sepias and umbers on a tan background: pixel fonts and pixel line art under an eclipse and engraved clouds, over hatched mountains, cypresses, hilltop temples and an aqueduct. All sound is synthesised in the browser: sound effects for combat, building and waves, plus a looping synthwave track in the Hijaz mode that intensifies during Judgments.
+Blacks, browns, sepias and umbers on a tan background: pixel fonts and pixel line art under an eclipse and engraved clouds, over hatched mountains, cypresses, hilltop temples and an aqueduct. All sound is synthesised in the browser: sound effects for combat, building and waves, plus four music tracks that intensify during Judgments. Vigil, a sparse, drumless piece of drones, bells and a distant voice, plays alone through the first three Judgments while the city is founded. After that the music rotates every few loops between Ziggurat (synthwave in the Hijaz mode), Bitumen (slow and heavy, in the double harmonic scale) and Confusion of Tongues (fast Phrygian arpeggios with a choir). Hover the Music button to see what's playing.
 
 Progress saves automatically in the browser, and saves from the earlier prototype are converted.
