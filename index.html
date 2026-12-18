@@ -392,26 +392,28 @@ $('#reset').addEventListener('click', e => {
   } else { t.dataset.sure = 1; t.textContent = 'Tap again to wipe progress'; setTimeout(() => { delete t.dataset.sure; t.textContent = 'Start over'; }, 3000); }
 });
 
-function pen(ctx, inv){
-  const P = {mx:null}, col = c => inv ? flip(ink(c)) : ink(c);
-  const dot = (x, y, c) => { ctx.fillStyle = col(c); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  P.dot = (x, y, c) => { dot(x, y, c); if(P.mx !== null) dot(P.mx - x, y, c); };
-  P.fill = (x, y, w, h, c) => { ctx.fillStyle = col(c); ctx.fillRect(x, y, w, h); if(P.mx !== null) ctx.fillRect(P.mx - x - w + 1, y, w, h); };
+function pen(ctx, inv, sc = 1){
+  const P = {mx:null, sc}, col = c => inv ? flip(ink(c)) : ink(c);
+  const raw = (x, y, c) => { ctx.fillStyle = col(c); ctx.fillRect(x, y, 1, 1); };
+  const blk = (x, y, c) => { ctx.fillStyle = col(c); ctx.fillRect(Math.round(x * sc), Math.round(y * sc), sc, sc); };
+  P.raw = raw;
+  P.dot = (x, y, c) => { blk(x, y, c); if(P.mx !== null) blk(P.mx - x, y, c); };
+  P.fill = (x, y, w, h, c) => { ctx.fillStyle = col(c); const f = xx => ctx.fillRect(Math.round(xx * sc), Math.round(y * sc), Math.round(w * sc), Math.round(h * sc)); f(x); if(P.mx !== null) f(P.mx - x - w + 1); };
   P.ln = (x0, y0, x1, y1, c) => {
-    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
-    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    x0 = Math.round(x0 * sc); y0 = Math.round(y0 * sc); x1 = Math.round(x1 * sc); y1 = Math.round(y1 * sc);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, m = P.mx === null ? null : Math.round(P.mx * sc);
     let e = dx + dy;
-    for(;;){ P.dot(x0, y0, c); if(x0 === x1 && y0 === y1) break; const e2 = 2 * e; if(e2 >= dy){ e += dy; x0 += sx; } if(e2 <= dx){ e += dx; y0 += sy; } }
+    for(;;){ raw(x0, y0, c); if(m !== null) raw(m - x0, y0, c); if(x0 === x1 && y0 === y1) break; const e2 = 2 * e; if(e2 >= dy){ e += dy; x0 += sx; } if(e2 <= dx){ e += dx; y0 += sy; } }
   };
   P.path = (pts, c, close) => { for(let i = 0; i < pts.length - 1; i++) P.ln(pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1], c); if(close) P.ln(pts[pts.length-1][0], pts[pts.length-1][1], pts[0][0], pts[0][1], c); };
   P.rect = (x, y, w, h, c) => P.path([[x, y], [x + w - 1, y], [x + w - 1, y + h - 1], [x, y + h - 1]], c, true);
   P.curve = (x0, y0, cx, cy, x1, y1, c) => {
-    const n = Math.ceil((Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy)) / 2) + 2;
+    const n = Math.ceil((Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy)) * sc / 2) + 2;
     let px = x0, py = y0;
     for(let i = 1; i <= n; i++){ const t = i / n, u = 1 - t, x = u*u*x0 + 2*u*t*cx + t*t*x1, y = u*u*y0 + 2*u*t*cy + t*t*y1; P.ln(px, py, x, y, c); px = x; py = y; }
   };
   P.ell = (cx, cy, rx, ry, c, a0 = 0, a1 = Math.PI * 2) => {
-    const n = Math.max(8, Math.ceil((rx + ry) * 1.6));
+    const n = Math.max(8, Math.ceil((rx + ry) * 1.6 * sc));
     let px, py;
     for(let i = 0; i <= n; i++){ const a = a0 + (a1 - a0) * i / n, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry; if(i) P.ln(px, py, x, y, c); px = x; py = y; }
   };
@@ -419,7 +421,9 @@ function pen(ctx, inv){
   P.sym = (mx, fn) => { P.mx = mx; fn(); P.mx = null; };
   return P;
 }
-function art(s, key, w, h, fn){ const t = s.textures.createCanvas(key, w, h); fn(pen(t.getContext())); t.refresh(); }
+
+let RS = 3;
+function art(s, key, w, h, fn, sc = 1){ const t = s.textures.createCanvas(key, w * sc, h * sc); fn(pen(t.getContext(), false, sc)); t.refresh(); }
 function wing(P, sx, sy, tx, ty, bx, by, cx, cy, c, cd, n){
   P.curve(sx, sy, cx, cy, tx, ty, c);
   let px = tx, py = ty;
@@ -705,12 +709,12 @@ function makeTextures(s){
   const cypress = (P, x, h, base) => {
     const top = base - h;
     const Lp = [], Rp = [];
-    for(let y = top; y <= base - 3; y++){ const t = (y - top) / (h - 3), hw = 2.8 * Math.pow(Math.sin(Math.PI * Math.min(1, t * .95 + .05)), .7); P.ln(x - hw, y, x + hw, y, BGc); Lp.push([x - hw, y]); Rp.push([x + hw, y]); }
+    for(let y = top; y <= base - 3; y += .34){ const t = (y - top) / (h - 3), hw = 2.8 * Math.pow(Math.sin(Math.PI * Math.min(1, t * .95 + .05)), .7); P.fill(x - hw, y, hw * 2, .34, BGc); Lp.push([x - hw, y]); Rp.push([x + hw, y]); }
     P.path(Lp, D); P.path(Rp, D);
-    for(let y = top + 4; y < base - 4; y += 3) P.ln(x + 1, y, x + 2, y + 1, Lc);
+    for(let y = top + 3; y < base - 4; y += 1.4) P.ln(x + .3, y, x + 2, y + 1, Lc);
     P.ln(x, base - 3, x, base, D);
   };
-  art(s, 'cypress', 9, 26, P => cypress(P, 4, 25, 25));
+  art(s, 'cypress', 9, 26, P => cypress(P, 4, 25, 25), RS);
   art(s, 'sky', 480, 400, P => {
     P0 = P;
     const cx = 240, cy = 62;
@@ -726,51 +730,53 @@ function makeTextures(s){
       for(let k = 1; k < n - 1; k++){ const t = (k + .5) / n, rr = (w / n) * (.7 + .35 * Math.sin(t * Math.PI)); bs.push([x0 + t * w + (k % 2 ? 4 : -4), y0 + h * .2 - Math.sin(t * Math.PI) * h * .45, rr]); }
       const ex = x0 + w / 2, ey = y0 + h * .72, erx = w / 2, ery = h * .28;
       const ins = (x, y) => y <= ey + ery * .55 && (bs.some(([bx, by, rr]) => (x - bx) ** 2 + (y - by) ** 2 <= rr * rr) || (x - ex) ** 2 / erx ** 2 + (y - ey) ** 2 / ery ** 2 <= 1);
-      for(let y = Math.floor(y0 - h); y <= Math.ceil(y0 + h + 4); y++) for(let x = Math.floor(x0 - 12); x <= Math.ceil(x0 + w + 12); x++){
+      const q = P.sc, e = 1 / q;
+      for(let hy = Math.floor((y0 - h) * q); hy <= Math.ceil((y0 + h + 4) * q); hy++) for(let hx = Math.floor((x0 - 12) * q); hx <= Math.ceil((x0 + w + 12) * q); hx++){
+        const x = hx / q, y = hy / q;
         if(!ins(x, y)) continue;
-        if(!ins(x - 1, y) || !ins(x + 1, y) || !ins(x, y - 1) || !ins(x, y + 1)) P.dot(x, y, D);
-        else { P.dot(x, y, BGc); if(y > ey && y % 2 === 0 && (x + y) % 5) P.dot(x, y, FF); }
+        if(!ins(x - e, y) || !ins(x + e, y) || !ins(x, y - e) || !ins(x, y + e)) P.raw(hx, hy, D);
+        else { P.raw(hx, hy, BGc); if(y > ey - ery * .2 && hy % 2 === 0 && (hx + hy) % 4 === 0) P.raw(hx, hy, FF); else if(y > ey + ery * .1 && hy % 2 === 0) P.raw(hx, hy, FF); }
       }
-      bs.forEach(([bx, by, rr]) => { P.ell(bx + rr * .15, by + rr * .2, rr * .55, rr * .45, Lc, Math.PI * 1.1, Math.PI * 1.9); P.ell(bx + rr * .3, by + rr * .32, rr * .25, rr * .2, M, Math.PI * .9, Math.PI * 2.1); });
+      bs.forEach(([bx, by, rr]) => { P.ell(bx + rr * .15, by + rr * .2, rr * .55, rr * .45, Lc, Math.PI * 1.1, Math.PI * 1.9); P.ell(bx + rr * .1, by + rr * .1, rr * .75, rr * .65, FF, Math.PI * 1.15, Math.PI * 1.7); P.ell(bx + rr * .3, by + rr * .32, rr * .25, rr * .2, M, Math.PI * .9, Math.PI * 2.1); P.ell(bx + rr * .32, by + rr * .34, rr * .12, rr * .1, M, Math.PI * .5, Math.PI * 2.2); });
     };
     cloud(40, 74, 130, 46); cloud(316, 62, 140, 50); cloud(-10, 168, 80, 28); cloud(414, 180, 74, 26); cloud(150, 150, 50, 18);
-  });
+  }, RS);
   art(s, 'hsun', 160, 64, P => {
     P0 = P;
     for(const [rr, col, st] of [[58, FF, 7], [46, HL2, 5], [36, FF, 4]]) for(let a = Math.PI; a <= Math.PI * 2; a += st / rr) P.dot(80 + Math.cos(a) * rr, 63 + Math.sin(a) * rr, col);
     for(let k = 0; k < 13; k++){ const a = Math.PI + k * Math.PI / 12; P.ln(80 + Math.cos(a) * 25, 63 + Math.sin(a) * 25, 80 + Math.cos(a) * 30, 63 + Math.sin(a) * 30, HL2); }
-    for(let y = 41; y <= 63; y++){ const hw = Math.sqrt(Math.max(0, 22 * 22 - (63 - y) ** 2)); P.ln(80 - hw, y, 80 + hw, y, HL); }
+    for(let y = 41; y <= 63; y += .34){ const hw = Math.sqrt(Math.max(0, 22 * 22 - (63 - y) ** 2)); P.fill(80 - hw, y, hw * 2, .34, HL); }
     P.ell(80, 63, 22, 22, HL2, Math.PI, Math.PI * 2);
-  });
+  }, RS);
   art(s, 'ridges', 480, 150, P => {
     P0 = P;
     let sd = 5; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
     const peak = (px, base, h, w, line, hatch) => {
       const top = base - h, Lp = [], Rp = [];
-      for(let y = top; y <= base; y += 3){ const t = (y - top) / h, e = Math.pow(t, .8); Lp.push([px - w * e - (r() - .5) * 6 * t, y]); Rp.push([px + w * e + (r() - .5) * 6 * t, y]); }
-      for(let k = 0; k < Lp.length - 1; k++) for(let y = Lp[k][1]; y < Lp[k + 1][1]; y++){ const t = (y - Lp[k][1]) / 3; P.ln(Lp[k][0] + (Lp[k + 1][0] - Lp[k][0]) * t, y, Rp[k][0] + (Rp[k + 1][0] - Rp[k][0]) * t, y, BGc); }
+      for(let y = top; y <= base; y += 1.5){ const t = (y - top) / h, e = Math.pow(t, .8); Lp.push([px - w * e - (r() - .5) * 6 * t, y]); Rp.push([px + w * e + (r() - .5) * 6 * t, y]); }
+      for(let k = 0; k < Lp.length - 1; k++) for(let y = Lp[k][1]; y < Lp[k + 1][1]; y += .34){ const t = (y - Lp[k][1]) / 1.5, xa = Lp[k][0] + (Lp[k + 1][0] - Lp[k][0]) * t, xb = Rp[k][0] + (Rp[k + 1][0] - Rp[k][0]) * t; P.fill(xa, y, xb - xa, .34, BGc); }
       P.path(Lp, line); P.path(Rp, line);
       P.path([[px, top], [px + w * .25, top + h * .35], [px + w * .12, top + h * .6], [px + w * .35, top + h * .9]], hatch);
       for(let k = 2; k < Rp.length; k++){ const [x, y] = Rp[k], len = 2 + (y - top) * .18; P.ln(x - 1, y, x - 1 - len, y + len * .45, hatch); }
-      for(let k = 3; k < Lp.length; k += 3){ const [x, y] = Lp[k]; P.ln(x + 2, y, x + 4, y + 2, hatch); }
+      for(let k = 5; k < Lp.length; k += 4){ const [x, y] = Lp[k]; P.ln(x + 1.5, y, x + 3.5, y + 2, hatch); }
     };
-    for(let px = -10; px < 500; px += 26 + r() * 18){ const near = Math.abs(px - 240) < 40; peak(px, 149, near ? 30 + r() * 10 : 40 + r() * 50, 26 + r() * 20, Lc, FF); }
-    for(let px = 14; px < 490; px += 30 + r() * 20){ if(Math.abs(px - 240) < 46) continue; peak(px, 149, 18 + r() * 26, 24 + r() * 16, M, F); }
-  });
+    for(let px = -10; px < 500; px += 26 + r() * 18){ const near = Math.abs(px - 240) < 40; peak(px, 149, near ? 30 + r() * 10 : 40 + r() * 50, 26 + r() * 20, M, F); }
+    for(let px = 14; px < 490; px += 30 + r() * 20){ if(Math.abs(px - 240) < 46) continue; peak(px, 149, 18 + r() * 26, 24 + r() * 16, D, Lc); }
+  }, RS);
   art(s, 'horizon', 480, 70, P => {
     P0 = P;
     const b = 69;
     const aqueduct = (x0, x1) => { P.fill(x0, 51, x1 - x0, 19, BGc); P.ln(x0, 51, x1, 51, D); P.ln(x0, 54, x1, 54, M); for(let x = x0; x < x1; x += 10){ P.ln(x, 54, x, b, D); P.ell(x + 5, 61, 5, 5, D, Math.PI, Math.PI * 2); } P.ln(x1, 54, x1, b, D); };
-    const hill = (x, w, h) => { for(let y = b - h; y <= b; y++){ const hw = w * Math.sqrt(Math.max(0, 1 - ((b - y) / h) ** 2)); P.ln(x - hw, y, x + hw, y, BGc); } P.ell(x, b, w, h, Lc, Math.PI, Math.PI * 2); for(let k = 0; k < 6; k++){ const a = Math.PI * 1.55 + k * .07, hx = x + Math.cos(a) * w, hy = b + Math.sin(a) * h; P.ln(hx - 1, hy + 2, hx - 4, hy + 4, FF); } };
+    const hill = (x, w, h) => { for(let y = b - h; y <= b; y += .34){ const hw = w * Math.sqrt(Math.max(0, 1 - ((b - y) / h) ** 2)); P.fill(x - hw, y, hw * 2, .34, BGc); } P.ell(x, b, w, h, Lc, Math.PI, Math.PI * 2); for(let k = 0; k < 6; k++){ const a = Math.PI * 1.55 + k * .07, hx = x + Math.cos(a) * w, hy = b + Math.sin(a) * h; P.ln(hx - 1, hy + 2, hx - 4, hy + 4, FF); } };
     const temple = (x, y) => { P.fill(x - 9, y - 14, 19, 15, BGc); P.ln(x - 9, y, x + 9, y, D); P.ln(x - 8, y - 1, x + 8, y - 1, D); for(const c of [-6, -2, 2, 6]) P.ln(x + c, y - 2, x + c, y - 8, D); P.ln(x - 8, y - 9, x + 8, y - 9, D); P.path([[x - 9, y - 10], [x, y - 14], [x + 9, y - 10]], D); P.ln(x - 9, y - 10, x + 9, y - 10, D); };
     const house = (x, w, h) => { P.fill(x, b - h, w, h, BGc); P.rect(x, b - h, w, h + 1, D); P.ln(x + 2, b - 3, x + 2, b, D); P.ln(x + 3, b - 3, x + 3, b, D); if(w > 8) P.rect(x + w - 5, b - h + 3, 3, 3, M); };
-    const tree = (x, r) => { const y = b - r - 4; for(let yy = -r; yy <= r; yy++){ const hw = Math.sqrt(r * r - yy * yy); P.ln(x - hw, y + yy, x + hw, y + yy, BGc); } P.circ(x, y, r, D); P.ln(x + 1, y + 1, x + r - 2, y + 1, Lc); P.ln(x, y + r, x, b, D); };
+    const tree = (x, r) => { const y = b - r - 4; for(let yy = -r; yy <= r; yy += .34){ const hw = Math.sqrt(Math.max(0, r * r - yy * yy)); P.fill(x - hw, y + yy, hw * 2, .34, BGc); } P.circ(x, y, r, D); P.ln(x + 1, y + 1, x + r - 2, y + 1, Lc); P.ln(x, y + r, x, b, D); };
     aqueduct(0, 130); aqueduct(352, 480);
     hill(62, 34, 18); temple(62, 51); hill(420, 38, 20); temple(424, 49);
     house(150, 10, 10); house(162, 7, 14); house(170, 9, 8); house(302, 9, 9); house(313, 7, 13); house(322, 11, 8);
     tree(120, 4); tree(132, 3); tree(350, 4); tree(363, 3); tree(96, 3);
     for(const [x, h] of [[12, 30], [21, 22], [30, 26], [104, 28], [112, 36], [140, 26], [147, 20], [182, 22], [296, 24], [336, 34], [344, 26], [384, 22], [392, 30], [400, 38], [458, 28], [470, 34]]) cypress(P, x, h, b);
-  });
+  }, RS);
 }
 
 const TD = {
@@ -867,15 +873,16 @@ class Field extends Phaser.Scene {
   constructor(){ super('field'); }
   create(){
     SC = this;
+    this.cameras.main.setOrigin(0, 0).setZoom(RS);
     makeTextures(this); renderGuide(this);
-    this.sky = this.add.image(TX, 0, 'sky').setOrigin(.5, 0).setScrollFactor(0).setDepth(-20);
+    this.sky = this.add.image(TX, 0, 'sky').setOrigin(.5, 0).setScale(1 / RS).setScrollFactor(0).setDepth(-20);
     this.clouds = [];
-    this.hsun = this.add.image(TX, G - 44, 'hsun').setOrigin(.5, 1).setScrollFactor(1, .35).setDepth(-16);
-    this.ridges = this.add.image(TX, G - 40, 'ridges').setOrigin(.5, 1).setScrollFactor(1, .35).setDepth(-15);
-    this.horizon = this.add.image(TX, G, 'horizon').setOrigin(.5, 1).setDepth(-10);
+    this.hsun = this.add.image(TX, G - 44, 'hsun').setOrigin(.5, 1).setScale(1 / RS).setScrollFactor(1, .35).setDepth(-16);
+    this.ridges = this.add.image(TX, G - 40, 'ridges').setOrigin(.5, 1).setScale(1 / RS).setScrollFactor(1, .35).setDepth(-15);
+    this.horizon = this.add.image(TX, G, 'horizon').setOrigin(.5, 1).setScale(1 / RS).setDepth(-10);
     this.gf = this.add.rectangle(TX, G + 60, 1000, 120, 0xddb787).setDepth(-5);
     this.gl = this.add.rectangle(TX, G + .5, 1000, 1, 0x1f130c).setDepth(-5);
-    this.deco = [[-46, 'hut'], [-62, 'cypress'], [-68, 'cypress'], [50, 'hut'], [66, 'cypress'], [-104, 'hut'], [108, 'hut']].map(([o, k]) => [this.add.image(TX + o, G, k).setOrigin(.5, 1).setDepth(-4), o]);
+    this.deco = [[-46, 'hut'], [-62, 'cypress'], [-68, 'cypress'], [50, 'hut'], [66, 'cypress'], [-104, 'hut'], [108, 'hut']].map(([o, k]) => [this.add.image(TX + o, G, k).setOrigin(.5, 1).setScale(k === 'cypress' ? 1 / RS : 1).setDepth(-4), o]);
     this.towerImg = this.add.image(TX, G, 'spark').setOrigin(.5, 1).setDepth(1);
     this.defs = this.add.container(0, 0).setDepth(2);
     this.ind = this.add.graphics().setDepth(3);
@@ -1237,10 +1244,11 @@ function start(data){
     const CP = Phaser.Cameras.Scene2D.Camera.prototype, cf = CP.flash;
     CP.flash = function(d, r, g, b, f, cb, cx){ return cf.call(this, d, 241, 220, 182, f, cb, cx); };
     const want = () => { const el = $('#gwrap'), w = el.clientWidth, h = el.clientHeight; return w && h ? Math.max(240, Math.min(480, Math.round(400 * w / h / 2) * 2)) : GW; };
+    { const el = $('#gwrap'); RS = Math.max(1, Math.min(3, Math.round((el.clientHeight || 600) * (window.devicePixelRatio || 1) / 400))); }
     GW = want(); TX = GW / 2;
     const game = new Phaser.Game({type:Phaser.AUTO, parent:'game', pixelArt:true, backgroundColor:'#ddb787',
-      scale:{mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH, width:GW, height:400}, scene:Field});
-    new ResizeObserver(() => { const ng = want(); if(ng === GW) return; GW = ng; TX = GW / 2; game.scale.setGameSize(GW, 400); SC && SC.layout(); }).observe($('#gwrap'));
+      scale:{mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH, width:GW * RS, height:400 * RS}, scene:Field});
+    new ResizeObserver(() => { const ng = want(); if(ng === GW) return; GW = ng; TX = GW / 2; game.scale.setGameSize(GW * RS, 400 * RS); SC && SC.cameras.main.setOrigin(0, 0).setZoom(RS); SC && SC.layout(); }).observe($('#gwrap'));
   } else $('#game').textContent = 'The game engine could not load. Check your connection and reload.';
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
