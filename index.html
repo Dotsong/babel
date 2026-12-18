@@ -81,7 +81,10 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
 #log{margin:0;padding-left:16px;font-size:11px}
 #log li{margin-bottom:2px}
 .note{font-size:11px;margin:6px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#townView{display:block;width:100%;height:auto;aspect-ratio:240/200;image-rendering:pixelated;cursor:pointer;flex:none}
+#townView{display:block;width:100%;height:auto;aspect-ratio:240/200;image-rendering:pixelated;cursor:pointer}
+.tvw{position:relative;flex:none}
+#mapBtn{position:absolute;top:6px;right:6px;font-size:11px;min-height:22px;padding:2px 8px}
+#tvCap{position:absolute;left:8px;bottom:6px;margin:0;font:400 11px/1.2 Silkscreen,monospace;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
 .flash{outline:1px solid var(--ink);outline-offset:2px}
 #enter{position:fixed;inset:0;z-index:10;background:rgba(221,183,135,.95);display:grid;place-items:center;text-align:center;cursor:pointer;padding:16px}
 #enter[hidden]{display:none}
@@ -117,7 +120,7 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
       <details name="menu" id="guideMenu"><summary><span class="n">Field guide</span><span class="x">Know your enemy</span></summary><div class="panel" id="guide"></div></details>
       <details name="menu" id="logMenu"><summary><span class="n">Chronicle</span><span class="x" id="logN"></span></summary><div class="panel"><ol id="log"></ol><p class="note">Progress saves automatically in this browser. <button id="reset" type="button">Start over</button></p></div></details>
     </div>
-    <canvas id="townView" width="240" height="200" role="img" aria-label="Bird's-eye view of the Lower City around the base of the tower"></canvas>
+    <div class="tvw"><canvas id="townView" width="480" height="400" role="img" aria-label="Bird's-eye view of the shrine and the Lower City growing around it"></canvas><button id="mapBtn" type="button" aria-pressed="false">City map</button><p id="tvCap"></p></div>
   </section>
 </main>
 
@@ -183,7 +186,7 @@ const ANG = {
 
 let S, R, SC = null;
 const mkF = def => ({hp:0, lvl:0, spec:null, tgt:'nearest', def, dead:false, rb:0});
-const fresh = () => ({v:3, gold:40, aether:0, wave:1, fallen:0, floors:[mkF([]), mkF(['archer']), mkF(['archer'])], b:{barracks:1, foundry:0, masons:0, temple:0}, damaged:{}, workers:0});
+const fresh = () => ({v:3, gold:40, aether:0, wave:1, fallen:0, floors:[mkF([]), mkF(['archer']), mkF(['archer'])], b:{barracks:1, foundry:0, masons:0, temple:0}, damaged:{}, workers:0, grow:0});
 const lvl = id => S.damaged[id] ? 0 : S.b[id];
 const nF = () => S.floors.length;
 const cap = () => capOf(lvl('barracks'));
@@ -219,7 +222,7 @@ function loadState(d){
   const f = fresh();
   if(!s) return f;
   if(s.v === 3){
-    f.gold = +s.gold || 0; f.aether = +s.aether || 0; f.wave = s.wave || 1; f.fallen = s.fallen || 0; f.workers = s.workers || 0;
+    f.gold = +s.gold || 0; f.aether = +s.aether || 0; f.wave = s.wave || 1; f.fallen = s.fallen || 0; f.workers = s.workers || 0; f.grow = +s.grow || 0;
     for(const b of BLD) f.b[b.id] = Math.min(b.max, Math.max(0, (s.b || {})[b.id] || 0));
     for(const id in s.damaged || {}) if(f.b[id] !== undefined) f.damaged[id] = true;
     if(Array.isArray(s.floors) && s.floors.length) f.floors = s.floors.map(x => ({hp:+x.hp || 0, lvl:Math.min(3, Math.max(0, x.lvl || 0)), spec:SPECS[x.spec] ? x.spec : null, tgt:TGT[x.tgt] ? x.tgt : 'nearest', def:(x.def || []).filter(k => DEF[k]), dead:!!x.dead, rb:+x.rb || 0}));
@@ -246,7 +249,7 @@ function renderAll(){ renderTown(); renderTower(); renderPreview(); refresh(); d
 function renderTown(){
   const full = deployed() >= cap(), noRoom = freeSlot() < 0, dmg = Object.keys(S.damaged);
   const rec = k => { const d = DEF[k]; return `<button type="button" data-act="rec" data-k="${k}" data-g="${d.cost}" data-lock="${full || noRoom ? 1 : 0}">${d.name}: ${d.cost} gold</button>`; };
-  let h = `<p class="hint2">Defenders ${deployed()}/${cap()}${full ? ' · upgrade the barracks for more' : noRoom ? ' · no free slots, upgrade or ascend floors' : ''}. Tap a building on the map to jump here.</p>`;
+  let h = `<p class="hint2">Defenders ${deployed()}/${cap()}${full ? ' · upgrade the barracks for more' : noRoom ? ' · no free slots, upgrade or ascend floors' : ''}. Tap a building in the town view to jump here; City map shows every plot.</p>`;
   if(dmg.length) h += `<div class="bld"><div class="bh"><b>Town damaged</b><span class="lv">${dmg.map(id => BLD.find(b => b.id === id).name).join(', ')} disabled</span><button type="button" data-act="repairTown" data-g="15">Repair town: 15 gold</button></div></div>`;
   h += BLD.map(b => {
     const l = S.b[b.id], dm = S.damaged[b.id], c = l >= b.max ? null : b.cost(l);
@@ -400,6 +403,7 @@ function pen(ctx, inv, sc = 1){
   const raw = (x, y, c) => { ctx.fillStyle = col(c); ctx.fillRect(x, y, 1, 1); };
   const blk = (x, y, c) => { ctx.fillStyle = col(c); ctx.fillRect(Math.round(x * sc), Math.round(y * sc), sc, sc); };
   P.raw = raw;
+  P.pt = (x, y, c) => raw(Math.round(x * sc), Math.round(y * sc), c);
   P.dot = (x, y, c) => { blk(x, y, c); if(P.mx !== null) blk(P.mx - x, y, c); };
   P.fill = (x, y, w, h, c) => { ctx.fillStyle = col(c); const f = xx => ctx.fillRect(Math.round(xx * sc), Math.round(y * sc), Math.round(w * sc), Math.round(h * sc)); f(x); if(P.mx !== null) f(P.mx - x - w + 1); };
   P.ln = (x0, y0, x1, y1, c) => {
@@ -922,85 +926,193 @@ const TD = {
 };
 const TV = $('#townView'), tc = TV.getContext('2d');
 Object.assign(GLY, {A:['010','101','111','101','101'], B:['110','101','110','101','110'], C:['011','100','100','100','011'], D:['110','101','101','101','110'], E:['111','100','110','100','111'], G:['011','100','101','101','011'], H:['101','101','111','101','101'], I:['111','010','010','010','111'], K:['101','101','110','101','101'], L:['100','100','100','100','111'], M:['101','111','101','101','101'], N:['110','101','101','101','101'], O:['010','101','101','101','010'], P:['110','101','110','100','100'], R:['110','101','110','101','101'], S:['011','100','010','001','110'], T:['111','010','010','010','010'], U:['101','101','101','101','111'], Y:['101','101','010','010','010']});
-const TPLOTS = {barracks:[20, 16, 64, 40], foundry:[156, 16, 64, 40], masons:[20, 130, 64, 40], temple:[156, 130, 64, 40]};
+const TPLOTS = {barracks:[20, 16, 64, 40], foundry:[156, 16, 64, 40], masons:[20, 130, 64, 40], temple:[90, 72, 60, 46]};
 const TLABEL = {barracks:'BARRACKS', foundry:'FOUNDRY', masons:'MASONS HALL', temple:'TEMPLE'};
+const TCX = 120, TCY = 95;
+const growth = () => Math.min(1, ((S.grow || 0) / 60 + cityLvl() * 2.5 + (S.wave - 1) * 3) / 50);
 const LOTS = (() => {
   let sd = 77; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-  const zones = [[20, 62, 82, 86], [94, 16, 114, 56], [156, 62, 220, 86], [126, 16, 146, 56], [20, 100, 82, 124], [94, 130, 114, 170], [156, 100, 220, 124], [126, 130, 146, 170]];
+  const zones = [[20, 62, 82, 86], [94, 16, 114, 56], [156, 62, 220, 86], [126, 16, 146, 56], [20, 100, 82, 124], [94, 130, 114, 170], [156, 100, 220, 124], [126, 130, 146, 170], [156, 130, 220, 170]];
   const out = [];
   for(const [x0, y0, x1, y1] of zones) for(let y = y0; y + 8 <= y1; y += 11) for(let x = x0; x + 9 <= x1; x += 12){
     const w = 7 + Math.floor(r() * 4), h = 6 + Math.floor(r() * 3);
     out.push({x:x + Math.floor(r() * (12 - w)), y:y + Math.floor(r() * (11 - h)), w, h, kind:r() < .3 ? 'court' : r() < .5 ? 'v' : 'h', garden:r() < .5 ? 'palm' : 'crop'});
   }
-  return out.sort((a, b) => Math.hypot(a.x + a.w / 2 - 120, a.y + a.h / 2 - 93) - Math.hypot(b.x + b.w / 2 - 120, b.y + b.h / 2 - 93));
+  return out.sort((a, b) => Math.hypot(a.x + a.w / 2 - TCX, a.y + a.h / 2 - TCY) - Math.hypot(b.x + b.w / 2 - TCX, b.y + b.h / 2 - TCY));
 })();
+const SCRUB = (() => {
+  let sd = 31; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const out = [];
+  while(out.length < 170){ const x = 40 + r() * 160, y = 40 + r() * 110; if(x > 99 && x < 141 && y > 80 && y < 112) continue; out.push({x, y, k:r() < .45 ? 'stone' : r() < .75 ? 'tuft' : 'bush', s:.6 + r() * .9}); }
+  return out;
+})();
+// four roads out of the shrine, used by the faithful who walk the streets
+const ROADS = [[[TCX, 120], [TCX, 178]], [[TCX, 70], [TCX, 12]], [[88, 97], [14, 97]], [[152, 97], [226, 97]]];
+function shrine(P, L, t, lit){
+  const BG = '!' + PAL[13], stone = C.sand, dark = C.sandD, mid = '#b8a07a';
+  const w = 36 + L * 4, h = 28 + L * 3, x0 = TCX - w / 2, y0 = TCY - h / 2;
+  P.fill(x0 - 4, y0 - 4, w + 8, h + 8, BG);
+  // the enclosure: broken and overgrown while it is secret, crisp and crenellated once it is a temple
+  if(L === 0){
+    const gaps = [[x0 + 7, x0 + 11], [x0 + w - 13, x0 + w - 9]];
+    const hseg = y => { let s = x0 - 2; for(const [a, b] of gaps){ P.ln(s, y, a, y, stone); s = b; } P.ln(s, y, x0 + w + 2, y, stone); };
+    hseg(y0 - 2); P.ln(x0 - 2, y0 + h + 2, TCX - 4, y0 + h + 2, stone); P.ln(TCX + 4, y0 + h + 2, x0 + w + 2, y0 + h + 2, stone);
+    P.ln(x0 - 2, y0 - 2, x0 - 2, y0 + 9, stone); P.ln(x0 - 2, y0 + 14, x0 - 2, y0 + h + 2, stone); P.ln(x0 + w + 2, y0 - 2, x0 + w + 2, y0 + h + 2, stone);
+    for(const [a] of gaps) for(let k = 0; k < 4; k++) P.rect(a + k * 1.2, y0 - 3.5 + (k % 2) * 2.5, 1.2, 1, mid);
+    for(let k = 0; k < 7; k++){ const a = k * .9, px = TCX + Math.cos(a) * (w / 2 + 3), py = TCY + Math.sin(a) * (h / 2 + 3); P.ln(px - .8, py, px, py - 1.4, C.leaf); P.ln(px, py - 1.4, px + .8, py, C.leaf); }
+  } else {
+    P.rect(x0 - 2, y0 - 2, w + 4, h + 4, stone); P.rect(x0 - 3, y0 - 3, w + 6, h + 6, dark);
+    for(let x = x0 - 2; x <= x0 + w + 2; x += 2.5){ P.fill(x, y0 - 4, 1.2, 1, stone); P.fill(x, y0 + h + 3, 1.2, 1, stone); }
+    P.fill(TCX - 4, y0 + h - 2, 8, 6, BG);
+  }
+  // sunken court, three steps down
+  for(let k = 0; k < 3; k++) P.rect(x0 + k * 1.6, y0 + k * 1.6, w - k * 3.2, h - k * 3.2, k === 2 ? dark : stone);
+  const ix0 = x0 + 5, iy0 = y0 + 5, iw = w - 10, ih = h - 10;
+  for(let x = ix0 + 1; x < ix0 + iw - 1; x += 2) for(let y = iy0 + 1; y < iy0 + ih - 1; y += 2) if((x + y) % 4 < 2) P.pt(x, y, '#6a5a44');
+  // south stair to the street
+  P.fill(TCX - 3.5, y0 + h - 4, 7, 9, BG);
+  for(let k = 0; k < 6; k++) P.ln(TCX - 3.5, y0 + h - 3.5 + k * 1.4, TCX + 3.5, y0 + h - 3.5 + k * 1.4, k % 2 ? dark : stone);
+  P.ln(TCX - 3.5, y0 + h - 4, TCX - 3.5, y0 + h + 4, stone); P.ln(TCX + 3.5, y0 + h - 4, TCX + 3.5, y0 + h + 4, stone);
+  // columns round the court; some lie broken while the shrine is secret
+  const nc = 4 + L * 2;
+  for(let k = 0; k < nc; k++){
+    const x = ix0 + 2 + k * (iw - 4) / (nc - 1);
+    for(const y of [iy0 + 2, iy0 + ih - 2]){
+      if(L === 0 && (k + (y > TCY ? 1 : 0)) % 3 === 2){ P.ell(x, y, 1.2, 1.2, mid, Math.PI * .1, Math.PI * 1.1); P.ln(x + 1.5, y + .5, x + 4, y + 1.2, mid); continue; }
+      P.fill(x - 1, y - 1, 2, 2, BG); P.circ(x, y, 1.2, stone); P.circ(x, y, .5, dark);
+    }
+  }
+  // twin pools that catch the flame
+  for(const s of [-1, 1]){
+    const px = TCX + s * (iw / 4 + 2);
+    P.rect(px - 4, TCY - 3, 8, 6, C.blue); P.rect(px - 3.2, TCY - 2.2, 6.4, 4.4, '#7aa0d8');
+    const r = (t * .4 + (s > 0 ? 1.5 : 0)) % 3; P.ell(px, TCY, 1 + r, (1 + r) * .5, '#a8c4ff');
+  }
+  // the altar and its flame
+  P.fill(TCX - 4.5, TCY - 3.5, 9, 7, BG); P.rect(TCX - 4.5, TCY - 3.5, 9, 7, L >= 3 ? C.halo : stone); P.rect(TCX - 3, TCY - 2, 6, 4, dark);
+  if(L >= 3) P.circ(TCX, TCY, 7.5, C.gold);
+  if(lit){
+    const f = t % 3;
+    P.curve(TCX - 1.6, TCY + 1, TCX - 2.4, TCY - 2 - f * .4, TCX + .2, TCY - 4.4 + f * .3, C.fire); P.curve(TCX + .2, TCY - 4.4 + f * .3, TCX + 2.4, TCY - 1.6, TCX + 1.6, TCY + 1, C.fire);
+    P.curve(TCX - .7, TCY + .5, TCX - 1, TCY - 1.2, TCX + .1, TCY - 2.6 + f * .2, C.yel); P.curve(TCX + .1, TCY - 2.6, TCX + 1, TCY - 1, TCX + .7, TCY + .5, C.yel);
+    for(let k = 0; k < 6; k++){ const a = -Math.PI / 2 + (k - 2.5) * .35, rr = 5 + ((t + k) % 3) * .6; P.pt(TCX + Math.cos(a) * rr, TCY + Math.sin(a) * rr, C.yel); }
+  }
+  // candles along the court
+  const ncan = 3 + L * 2;
+  for(let k = 0; k < ncan; k++){
+    const x = TCX - (ncan - 1) * 1.5 + k * 3, y = TCY + 5.5;
+    P.ln(x, y, x, y + 1.2, '#e9e4ff');
+    if(lit && (t + k) % 4 !== 0){ P.pt(x, y - .5, C.yel); P.pt(x, y - 1, (t + k) % 2 ? C.fire : C.yel); }
+  }
+  // banners and obelisks as the temple grows
+  if(L >= 2) for(const [bx, by] of [[x0 - 3, y0 - 3], [x0 + w + 3, y0 - 3]]){ P.ln(bx, by, bx, by - 6, '#dddddd'); const wv = t % 4 < 2 ? .6 : -.6; P.path([[bx, by - 6], [bx + 4, by - 5 + wv], [bx, by - 3.5]], C.brick); }
+  if(L >= 4) for(const s of [-1, 1]){ const bx = TCX + s * 7, by = y0 + h + 6; P.fill(bx - 1.2, by - 1.2, 2.4, 2.4, BG); P.rect(bx - 1.2, by - 1.2, 2.4, 2.4, C.halo); P.pt(bx, by, C.yel); }
+}
+function faithful(P, x, y, kneel, step){
+  const c = '#f4f1ff', d = '#9a90c8';
+  if(kneel){ P.ell(x, y, 1.4, .9, c); P.circ(x - .2, y - 1.5, .75, c); P.pt(x - .5, y - 1.5, d); return; }
+  P.circ(x, y - 2.7, .8, c); P.pt(x - .3, y - 2.6, d);
+  P.ln(x - .7, y - 2, x - 1.4, y + .9, c); P.ln(x + .7, y - 2, x + 1.4, y + .9, c); P.ln(x - 1.4, y + .9, x + 1.4, y + .9, c);
+  P.ln(x, y - 1.6, x, y + .5, d);
+  if(step) P.pt(x + step * .7, y + 1.4, c);
+}
 function drawTown(){
-  if(!S) return;
-  const t = R ? R.t : 0, W = '#ffffff', faint = '#8a7a6a';
-  tc.fillStyle = PAL[1]; tc.fillRect(0, 0, 240, 200);
-  const P = pen(tc, true);
-  const palm = (x, y, s) => { for(let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5 + .3; P.ln(x, y, x + Math.cos(a) * s, y + Math.sin(a) * s, C.leaf); } P.dot(x, y, C.wood); };
-  // outside: fields to the north, palms on the flanks, the Euphrates to the south
+  if(!S || !R) return;
+  const t = R.t, W = '#ffffff', faint = '#8a7a6a', g = growth(), BG = '!' + PAL[13];
+  const tz = R.map ? 1 : 4.2 - 3.2 * Math.pow(g, .8);
+  R.z = R.z ? R.z + (tz - R.z) * .3 : tz;
+  const z = R.z, sc = z * 2, cy = 100 - (100 - TCY) * (z - 1) / 3.2, ox = Math.round(240 - TCX * sc), oy = Math.round(200 - cy * sc);
+  R.cam = {sc, ox, oy};
+  tc.setTransform(1, 0, 0, 1, 0, 0); tc.fillStyle = PAL[1]; tc.fillRect(0, 0, 480, 400);
+  tc.setTransform(1, 0, 0, 1, ox, oy);
+  const P = pen(tc, true, sc);
+  const palm = (x, y, s) => { for(let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5 + .3; P.ln(x, y, x + Math.cos(a) * s, y + Math.sin(a) * s, C.leaf); } P.pt(x, y, C.wood); };
+  // the land outside: fields, palms, the Euphrates
   for(let x = 4; x < 236; x += 20) for(let k = 0; k < 3; k++) P.ln(x, 1 + k * 2, x + 14, 1 + k * 2, C.leafD);
   for(let y = 20; y < 170; y += 16){ palm(5, y, 3); palm(234, y + 8, 3); }
-  const wave = (yb, ph) => { const pts = []; for(let x = 0; x <= 240; x += 4) pts.push([x, yb + Math.round(Math.sin(x / 14 + ph) * 2)]); P.path(pts, C.blue); };
+  const wave = (yb, ph) => { const pts = []; for(let x = 0; x <= 240; x += 2) pts.push([x, yb + Math.sin(x / 14 + ph) * 2]); P.path(pts, C.blue); };
   wave(183, 0); wave(195, 1.3);
   for(let k = 0; k < 12; k++){ const x = (k * 23 + t * 2) % 240; P.ln(x, 189 + (k % 3) - 1, x + 3, 189 + (k % 3) - 1, '#7aa0d8'); }
-  for(let x = 2; x < 240; x += 9) if(x < 108 || x > 132){ P.ln(x, 181, x, 178, C.leafD); P.ln(x + 2, 198, x + 2, 196, C.leafD); }
-  P.ln(114, 178, 114, 199, C.wood); P.ln(126, 178, 126, 199, C.wood); for(let y = 180; y < 199; y += 3) P.ln(114, y, 126, y, C.woodD);
-  // wall with crenellations, corner towers and four gates
-  const wallH = y => { for(const [a, b2] of [[14, 115], [125, 226]]){ P.ln(a, y, b2, y, W); P.ln(a, y + 2, b2, y + 2, W); for(let x = a; x <= b2; x += 3) P.dot(x, y - 1, W); } };
-  const wallV = x => { for(const [a, b2] of [[10, 88], [98, 178]]){ P.ln(x, a, x, b2, W); P.ln(x + 2, a, x + 2, b2, W); for(let y = a; y <= b2; y += 3) P.dot(x - 1, y, W); } };
-  wallH(10); wallH(176); wallV(12); wallV(226);
-  for(const [cx, cy] of [[13, 11], [227, 11], [13, 177], [227, 177]]){ P.fill(cx - 4, cy - 4, 9, 9, '!' + PAL[13]); P.circ(cx, cy, 4, W); P.circ(cx, cy, 2, faint); }
-  for(const [cx, cy] of [[112, 11], [128, 11], [112, 177], [128, 177], [13, 86], [13, 100], [227, 86], [227, 100]]){ P.fill(cx - 2, cy - 2, 5, 5, '!' + PAL[13]); P.rect(cx - 2, cy - 2, 5, 5, W); }
-  // roads: processional way north-south, avenue east-west, plaza ring
-  const dots = (x0, y0, x1, y1) => { if(x0 === x1) for(let y = y0; y <= y1; y += 3) P.dot(x0, y, faint); else for(let x = x0; x <= x1; x += 3) P.dot(x, y0, faint); };
-  dots(116, 14, 116, 60); dots(124, 14, 124, 60); dots(116, 126, 116, 174); dots(124, 126, 124, 174);
-  dots(16, 89, 86, 89); dots(16, 97, 86, 97); dots(154, 89, 224, 89); dots(154, 97, 224, 97);
-  dots(86, 60, 154, 60); dots(86, 126, 154, 126); dots(86, 60, 86, 126); dots(154, 60, 154, 126);
-  dots(92, 66, 148, 66); dots(92, 120, 148, 120); dots(92, 66, 92, 120); dots(148, 66, 148, 120);
-  for(const [x, y] of [[89, 63], [151, 63], [89, 123], [151, 123]]){ P.rect(x - 1, y - 1, 3, 3, C.sand); }
-  // houses grow outwards with the city; empty lots are gardens
-  const nh = Math.min(LOTS.length, 8 + cityLvl() * 4);
+  // wild ground round the shrine: stones, grass, scrub
+  for(const s of SCRUB){
+    if(s.k === 'stone') P.rect(s.x, s.y, 1.4 * s.s + .6, s.s + .4, '#8a7a6a');
+    else if(s.k === 'tuft'){ P.ln(s.x, s.y, s.x - .6, s.y - 1.4 * s.s, C.leafD); P.ln(s.x, s.y, s.x, s.y - 1.8 * s.s, C.leafD); P.ln(s.x, s.y, s.x + .6, s.y - 1.4 * s.s, C.leafD); }
+    else P.circ(s.x, s.y, 1.2 * s.s, C.leafD);
+  }
+  // streets: footpaths first, then paved and lamp-lit
+  const paved = g >= .4, roadOn = g >= .1 || R.map;
+  if(roadOn) for(const [[ax, ay], [bx, by]] of ROADS){
+    const len = Math.hypot(bx - ax, by - ay), reach = Math.min(1, Math.max(.15, (g - .05) / .6)), ex = ax + (bx - ax) * reach, ey = ay + (by - ay) * reach;
+    const nx = (by - ay) / len * 3, ny = -(bx - ax) / len * 3;
+    if(paved){ P.ln(ax + nx, ay + ny, ex + nx, ey + ny, faint); P.ln(ax - nx, ay - ny, ex - nx, ey - ny, faint); for(let d = 0; d < len * reach; d += 2.5) P.pt(ax + (bx - ax) * d / len, ay + (by - ay) * d / len, '#5a4a38'); }
+    else for(let d = 0; d < len * reach; d += 1.6) P.pt(ax + (bx - ax) * d / len + Math.sin(d) * .5, ay + (by - ay) * d / len, faint);
+    if(g >= .45) for(let d = 8; d < len * reach; d += 14){ const lx = ax + (bx - ax) * d / len + nx * 1.4, ly = ay + (by - ay) * d / len + ny * 1.4; P.circ(lx, ly, .6, '#dddddd'); if((t + Math.round(d)) % 5) P.pt(lx, ly, C.yel); }
+  }
+  // the wall rises last
+  if(g >= .75){
+    const wallH = y => { for(const [a, b] of [[14, 115], [125, 226]]){ P.ln(a, y, b, y, W); P.ln(a, y + 2, b, y + 2, W); for(let x = a; x <= b; x += 3) P.pt(x, y - 1, W); } };
+    const wallV = x => { for(const [a, b] of [[10, 88], [98, 178]]){ P.ln(x, a, x, b, W); P.ln(x + 2, a, x + 2, b, W); for(let y = a; y <= b; y += 3) P.pt(x - 1, y, W); } };
+    wallH(10); wallH(176); wallV(12); wallV(226);
+    for(const [cx, cyy] of [[13, 11], [227, 11], [13, 177], [227, 177]]){ P.fill(cx - 4, cyy - 4, 9, 9, BG); P.circ(cx, cyy, 4, W); }
+  }
+  // houses spread outward from the shrine; unbuilt lots are scrub and gardens
+  const nh = Math.floor(LOTS.length * Math.min(1, Math.max(0, (g - .12) / .8)));
   LOTS.forEach((h, k) => {
     if(k < nh){
-      P.fill(h.x, h.y, h.w, h.h, '!' + PAL[13]); P.rect(h.x, h.y, h.w, h.h, C.sand);
+      P.fill(h.x - .5, h.y - .5, h.w + 1, h.h + 1, BG); P.rect(h.x, h.y, h.w, h.h, C.sand);
       if(h.kind === 'court') P.rect(h.x + 2, h.y + 2, h.w - 4, h.h - 4, C.sandD);
-      else if(h.kind === 'h') P.ln(h.x + 1, h.y + Math.floor(h.h / 2), h.x + h.w - 2, h.y + Math.floor(h.h / 2), C.sandD);
-      else P.ln(h.x + Math.floor(h.w / 2), h.y + 1, h.x + Math.floor(h.w / 2), h.y + h.h - 2, C.sandD);
-    } else if(h.garden === 'palm') palm(h.x + h.w / 2, h.y + h.h / 2, 3);
-    else for(let yy = h.y + 1; yy < h.y + h.h; yy += 2) P.ln(h.x + 1, yy, h.x + h.w - 2, yy, C.leafD);
+      else if(h.kind === 'h') P.ln(h.x + 1, h.y + h.h / 2, h.x + h.w - 1, h.y + h.h / 2, C.sandD);
+      else P.ln(h.x + h.w / 2, h.y + 1, h.x + h.w / 2, h.y + h.h - 1, C.sandD);
+      if(g >= .3 && k % 3 === 0 && (t + k) % 6 < 4) P.pt(h.x + 2, h.y + h.h - 2, C.yel);
+    } else if(k < nh + 12 && g > .1){ if(h.garden === 'palm') palm(h.x + h.w / 2, h.y + h.h / 2, 3); else for(let yy = h.y + 1; yy < h.y + h.h; yy += 2) P.ln(h.x + 1, yy, h.x + h.w - 2, yy, C.leafD); }
   });
-  // the tower's base, one ring per floor
-  const n = Math.min(nF(), 8);
-  for(let k = 0; k < n; k++){ const sd = 46 - k * 5; if(sd < 6) break; P.rect(Math.round(120 - sd / 2), Math.round(93 - sd / 2), sd, sd, S.floors[k].dead ? '#555555' : k % 2 ? C.sand : C.brick); }
-  // building compounds
+  // the guild compounds
   BLD.forEach(b => {
+    if(b.id === 'temple') return;
     const [x, y, w, h] = TPLOTS[b.id], l = S.b[b.id], dm = S.damaged[b.id];
-    for(let k = 0; k < w; k += 2){ P.dot(x + k, y, faint); P.dot(x + k, y + h - 1, faint); }
-    for(let k = 0; k < h; k += 2){ P.dot(x, y + k, faint); P.dot(x + w - 1, y + k, faint); }
-    const gx = b.id === 'barracks' || b.id === 'masons' ? x + w - 1 : x, gy = y + Math.floor(h / 2);
-    P.fill(gx, gy - 3, 1, 7, '!' + PAL[13]);
+    if(!l && !R.map && g < .3) return;
+    for(let k = 0; k < w; k += 2){ P.pt(x + k, y, faint); P.pt(x + k, y + h - 1, faint); }
+    for(let k = 0; k < h; k += 2){ P.pt(x, y + k, faint); P.pt(x + w - 1, y + k, faint); }
     if(l){
       const s = Math.min(1, .55 + .09 * l), iw = w - 8, ih = h - 14, bw = Math.round(iw * s), bh = Math.round(ih * s), bx = x + 4 + Math.floor((iw - bw) / 2), by = y + 3 + Math.floor((ih - bh) / 2);
       TD[b.id](P, bx, by, bw, bh, l, t, !dm);
-      if(dm){ P.path([[bx + 2, by + 3], [bx + bw * .35, by + bh * .4], [bx + bw * .3, by + bh * .6], [bx + bw * .6, by + bh * .75], [bx + bw - 3, by + bh - 2]], W); P.rect(x + w - 8, y + h - 14, 4, 4, '#888888'); }
+      if(dm) P.path([[bx + 2, by + 3], [bx + bw * .35, by + bh * .4], [bx + bw * .3, by + bh * .6], [bx + bw * .6, by + bh * .75], [bx + bw - 3, by + bh - 2]], W);
     }
-    const lab = TLABEL[b.id], lw = lab.length * 4 + 1;
-    P.fill(x + 2, y + h - 9, lw + 2, 7, '!' + PAL[13]);
-    ptext(P, lab, x + 3, y + h - 8, l ? (dm ? '#888888' : W) : faint);
-    for(let k = 0; k < l; k++) P.fill(x + w - 4 - k * 4, y + h - 6, 2, 2, W);
+    if(z < 1.8){ const lab = TLABEL[b.id]; P.fill(x + 2, y + h - 9, lab.length * 4 + 3, 7, BG); ptext(P, lab, x + 3, y + h - 8, l ? (dm ? '#888888' : W) : faint); }
   });
+  // the shrine at the heart of it all
+  const L = S.b.temple, tdm = S.damaged.temple;
+  shrine(P, L, t, !tdm);
+  if(tdm) P.path([[TCX - 14, TCY - 10], [TCX - 6, TCY - 4], [TCX - 9, TCY + 2], [TCX + 2, TCY + 6], [TCX + 12, TCY + 10]], W);
+  // the faithful: a handful in the shrine at first, then crowds in the streets
+  const nf = 4 + Math.floor(g * 16), ring = [TCX, TCY, 13 + L * 2, 8 + L * 1.5];
+  for(let k = 0; k < nf; k++){
+    if(k < 2){ faithful(P, TCX + (k ? 4 : -4), TCY + 7.5, true, 0); continue; }
+    if(k < 4 + L){ const a = t * .05 * (k % 2 ? 1 : -1) + k * 2.1; faithful(P, ring[0] + Math.cos(a) * ring[2], ring[1] + Math.sin(a) * ring[3] + 1, false, (t + k) % 2 ? 1 : -1); continue; }
+    const road = ROADS[k % 4], [[ax, ay], [bx, by]] = road, len = Math.hypot(bx - ax, by - ay), reach = Math.min(1, Math.max(.15, (g - .05) / .6)) * len;
+    let d = (t * (1.2 + (k % 3) * .4) + k * 37) % (reach * 2); if(d > reach) d = reach * 2 - d;
+    const side = k % 2 ? 1.4 : -1.4, nx = (by - ay) / len * side, ny = -(bx - ax) / len * side;
+    faithful(P, ax + (bx - ax) * d / len + nx, ay + (by - ay) * d / len + ny, false, (t + k) % 2 ? 1 : -1);
+  }
+  if(z < 1.8){ const lab = L ? 'TEMPLE' : 'SHRINE'; P.fill(TCX - lab.length * 2 - 1, TCY + 23 + L * 1.5, lab.length * 4 + 3, 7, BG); ptext(P, lab, TCX - lab.length * 2, TCY + 24 + L * 1.5, tdm ? '#888888' : W); }
+  for(let k = 0; k < L; k++) P.fill(TCX + 18 + L * 2 + k * 3, TCY + 18, 2, 2, W);
+  tc.setTransform(1, 0, 0, 1, 0, 0);
+  const cap = R.map ? 'City map' : g < .12 ? `A hidden shrine · ${nf} faithful` : g < .5 ? `The shrine's quarter · ${nh} houses` : `The Lower City · ${nh} houses`;
+  if(R.cap !== cap){ R.cap = cap; $('#tvCap').textContent = cap; }
 }
-const lotAt = e => { const rc = TV.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * 240, y = (e.clientY - rc.top) / rc.height * 200; return BLD.find(b => { const [px, py, w, h] = TPLOTS[b.id]; return x >= px - 2 && x <= px + w + 2 && y >= py - 2 && y <= py + h + 5; }); };
+const lotAt = e => {
+  if(!R || !R.cam) return null;
+  const rc = TV.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * 480, cy = (e.clientY - rc.top) / rc.height * 400, x = (cx - R.cam.ox) / R.cam.sc, y = (cy - R.cam.oy) / R.cam.sc;
+  return BLD.find(b => { const [px, py, w, h] = TPLOTS[b.id]; return x >= px - 2 && x <= px + w + 2 && y >= py - 2 && y <= py + h + 5; });
+};
 TV.addEventListener('click', e => {
   const d = lotAt(e); if(!d) return;
   play('click'); $('#townMenu').open = true;
   const row = $('#bld-' + d.id); row.scrollIntoView({block:'nearest', behavior:'smooth'});
   row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900);
 });
-TV.addEventListener('mousemove', e => { const d = lotAt(e); TV.title = d ? d.name + (S.damaged[d.id] ? ' (damaged)' : S.b[d.id] ? ' (level ' + S.b[d.id] + ')' : ' (empty plot)') : ''; });
+TV.addEventListener('mousemove', e => { const d = lotAt(e); TV.title = d ? (d.id === 'temple' && !S.b.temple ? 'The hidden shrine (build the Temple to raise it)' : d.name + (S.damaged[d.id] ? ' (damaged)' : S.b[d.id] ? ' (level ' + S.b[d.id] + ')' : ' (empty plot)')) : ''; });
+$('#mapBtn').addEventListener('click', () => { R.map = !R.map; $('#mapBtn').textContent = R.map ? 'Shrine view' : 'City map'; $('#mapBtn').setAttribute('aria-pressed', R.map); play('click'); drawTown(); });
 
 const zig = (x0, y0, x1, y1, n) => { const pts = [[x0, y0]]; for(let k = 1; k < n; k++){ const t = k / n; pts.push([x0 + (x1 - x0) * t + (Math.random() - .5) * 12, y0 + (y1 - y0) * t + (Math.random() - .5) * 6]); } pts.push([x1, y1]); return pts; };
 
@@ -1306,6 +1418,7 @@ class Field extends Phaser.Scene {
     });
   }
   update(time, delta){
+    S.grow = (S.grow || 0) + Math.min(delta, 100) / 1000;
     const dt = Math.min(delta, 50) / 1000, cam = this.cameras.main, top = G - nF() * FH;
     cam.scrollY += (Math.min(0, top - 230) - cam.scrollY) * Math.min(1, dt * 3);
     this.clouds.forEach(c => { c.x += c.getData('v') * dt; if(c.x > GW) c.x = -c.width; });

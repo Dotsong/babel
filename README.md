@@ -16,7 +16,7 @@ Watcher (basic), Guard (tough wave attacker), Herald (dashes halfway down), Thro
 
 ## Town
 
-Barracks (archers, netters, recruitment capacity), Foundry (ballistae, piercing cannons), Masons' hall (workers, floor durability, storm spires), Temple (inquisitors, Smite). Buildings are clickable on the bird's-eye map, grow with their level, and the city's skyline expands with the overall city level.
+Barracks (archers, netters, recruitment capacity), Foundry (ballistae, piercing cannons), Masons' hall (workers, floor durability, storm spires), Temple (inquisitors, Smite). The town view opens as a close-up of a hidden shrine tended by a handful of robed faithful. As you play, build and survive Judgments, the view pulls back: footpaths become paved, lamp-lit streets, houses spread outward, crowds walk the roads and finally a wall rises round the Lower City. Building the Temple turns the shrine into a crenellated temple. A City map button shows every plot at any time, and buildings are clickable.
 
 ## Tower
 
