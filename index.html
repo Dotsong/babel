@@ -22,7 +22,7 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 #boss i{display:block;height:100%;background:#714829;transition:width .1s}
 .stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:12px}
 .stats b{font-weight:600}
-.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #preview{margin:0;font-size:11px}
 .town{overflow:auto;--bg:#1f130c;--ink:#e7c99c;background:var(--bg);color:var(--ink);border-color:var(--ink)}
 .town .k-gold{background:#cc9866}.town .k-aether{background:#a69a7e}
@@ -85,6 +85,67 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
 .tvw{position:relative;flex:none}
 #mapBtn{position:absolute;top:6px;right:6px;font-size:11px;min-height:22px;padding:2px 8px}
 #tvCap{position:absolute;left:8px;top:8px;margin:0;font:400 11px/1.2 Silkscreen,monospace;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.town{overflow:hidden}
+.top .res{flex:1}
+.topnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:none}
+.topnav button{min-height:30px;font-size:12px}
+.topnav button.on{background:var(--ink);color:var(--bg)}
+.tvw{position:relative;flex:none}
+#townView{display:block;width:100%;height:auto;aspect-ratio:320/130;image-rendering:pixelated;cursor:pointer}
+#card{flex:1;min-height:0;overflow:auto;border:1px solid var(--ink);padding:10px 12px 14px}
+#card h3{font:400 16px/1.2 Silkscreen,monospace;letter-spacing:.08em;margin:0}
+#card h4{font:400 12px/1.2 Silkscreen,monospace;letter-spacing:.12em;text-transform:uppercase;margin:14px 0 6px;display:flex;gap:8px;align-items:baseline}
+#card h4 span{font:400 12px/1.2 'Pixelify Sans',monospace;letter-spacing:0;text-transform:none}
+#card p{margin:6px 0;font-size:13px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.ch span{font-size:12px}
+.note2{font-size:12px !important}
+.back{min-height:28px;font-size:12px;margin-bottom:6px;border-style:dotted}
+button.big{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 12px;font-size:14px;margin:6px 0;text-align:left}
+button.big .cost{font-weight:400;font-size:12px;white-space:nowrap}
+button.big.alt{border-style:dashed}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.row2 button.big{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tile{display:grid;gap:2px;text-align:left;min-height:62px;padding:8px 10px;font-size:13px}
+.tile b{font:400 13px/1.2 Silkscreen,monospace;letter-spacing:.06em}
+.tile span{font-weight:400;font-size:12px}
+.tile em{font-style:normal;font-size:11px;visibility:hidden}
+.tile.ready em{visibility:visible}
+.tile.ready{border-width:2px}
+.tile.dmg b{text-decoration:line-through}
+.floors{display:grid;gap:4px}
+.fbtn{display:grid;grid-template-columns:34px 70px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;min-height:36px;font-size:12px}
+.fbtn b{font:400 13px/1 Silkscreen,monospace}
+.fbtn em{font-style:normal;font-size:11px}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.chip{min-height:30px;font-size:12px;padding:3px 10px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chip.dead{border-style:dotted}
+.hpbig{display:flex;align-items:center;gap:10px;margin:6px 0}
+.hpbig .hp{flex:1;width:auto;height:12px;padding:2px}
+.hpbig b{font:400 14px/1 Silkscreen,monospace;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.slot{display:grid;justify-items:center;gap:4px;min-height:84px;padding:6px 4px;font-size:12px}
+.slot canvas{width:42px;height:48px;image-rendering:pixelated;border:1px solid var(--ink)}
+.slot.empty{border-style:dashed}
+.slot.empty b{font:400 24px/1 Silkscreen,monospace}
+.slot.on{outline:2px solid var(--ink);outline-offset:2px}
+.pick{border:1px dashed var(--ink);padding:8px;margin-top:8px}
+.units{display:grid;gap:6px}
+.unit{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:6px 8px;font-size:12px;min-height:56px;border:1px solid var(--ink)}
+.unit canvas{width:42px;height:48px;image-rendering:pixelated}
+.unit b{display:block;font-size:13px}
+.unit span{font-weight:400}
+.unit.off{opacity:.5}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0}
+.seg button{min-height:34px;font-size:12px;border-right-width:0}
+.seg button:last-child{border-right-width:1px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.alert{border:2px solid var(--ink);padding:8px;margin:6px 0;font-size:13px}
+.logl{margin:6px 0;padding-left:18px;font-size:12px}
+.logl li{margin-bottom:4px}
+#card .gd canvas{width:52px;height:48px}
 .flash{outline:1px solid var(--ink);outline-offset:2px}
 #enter{position:fixed;inset:0;z-index:10;background:rgba(221,183,135,.95);display:grid;place-items:center;text-align:center;cursor:pointer;padding:16px}
 #enter[hidden]{display:none}
@@ -106,21 +167,18 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
     <div class="acts">
       <button id="ability" type="button">Smite</button>
       <button id="wave" class="gold" type="button">Call Judgment 1</button>
+      <button id="ascend" type="button">Ascend</button>
     </div>
     <p id="preview"></p>
   </section>
   <section class="town" id="town" aria-label="Town">
     <div class="top">
       <div class="res"><div><span><i class="sw k-gold"></i>Gold</span><b id="r-gold">0</b></div><div><span><i class="sw k-aether"></i>Aether</span><b id="r-aether">0</b></div><div><span><i class="sw k-city"></i>City</span><b id="r-city">1</b></div></div>
-      <div class="aud"><button id="sfxBtn" type="button">Sound on</button><button id="musBtn" type="button">Music on</button></div>
     </div>
-    <div class="menus">
-      <details name="menu" id="townMenu"><summary><span class="n">Town</span><span class="x" id="townN"></span></summary><div class="panel" id="buildings"></div></details>
-      <details name="menu" id="towerMenu"><summary><span class="n">Tower</span><span class="x" id="towerN"></span></summary><div class="panel" id="tower"></div></details>
-      <details name="menu" id="guideMenu"><summary><span class="n">Field guide</span><span class="x">Know your enemy</span></summary><div class="panel" id="guide"></div></details>
-      <details name="menu" id="logMenu"><summary><span class="n">Chronicle</span><span class="x" id="logN"></span></summary><div class="panel"><ol id="log"></ol><p class="note">Progress saves automatically in this browser. <button id="reset" type="button">Start over</button></p></div></details>
-    </div>
-    <div class="tvw"><canvas id="townView" width="1280" height="440" role="img" aria-label="Street view of the shrine and the Lower City growing along the street"></canvas><button id="mapBtn" type="button" aria-pressed="false">Whole street</button><p id="tvCap"></p></div>
+    <div class="topnav"><button type="button" data-open="home">Town</button><button type="button" data-open="guide">Guide</button><button type="button" data-open="log">Log</button><button id="sfxBtn" type="button">Sound on</button><button id="musBtn" type="button">Music on</button></div>
+    <div class="tvw"><canvas id="townView" width="1280" height="520" role="img" aria-label="Street view of the shrine and the Lower City growing along the street. Tap a building to manage it."></canvas><button id="mapBtn" type="button" aria-pressed="false">Whole street</button><p id="tvCap"></p></div>
+    <section id="card" aria-live="polite"></section>
+    <ol id="log" hidden></ol>
   </section>
 </main>
 
@@ -242,75 +300,103 @@ function normalize(){
   S.workers = Math.min(S.workers, S.b.masons);
 }
 const save = () => { try{ localStorage.setItem('babel-proto-3', JSON.stringify(S)); }catch(e){} };
-function log(msg){ R.log.unshift(msg); R.log.length = Math.min(R.log.length, 10); $('#log').innerHTML = R.log.map(m => `<li>${m}</li>`).join(''); }
+function log(msg){ R.log.unshift(msg); R.log.length = Math.min(R.log.length, 20); if(R.card && R.card.t === 'log') renderCard(); }
 function changed(struct){ if(struct){ SC && SC.drawTower(); renderAll(); save(); } refresh(); }
-function renderAll(){ renderTown(); renderTower(); renderPreview(); refresh(); drawTown(); }
+function renderAll(){ renderCard(); renderPreview(); refresh(); drawTown(); }
 
-function renderTown(){
-  const full = deployed() >= cap(), noRoom = freeSlot() < 0, dmg = Object.keys(S.damaged);
-  const rec = k => { const d = DEF[k]; return `<button type="button" data-act="rec" data-k="${k}" data-g="${d.cost}" data-lock="${full || noRoom ? 1 : 0}">${d.name}: ${d.cost} gold</button>`; };
-  let h = `<p class="hint2">Defenders ${deployed()}/${cap()}${full ? ' · upgrade the barracks for more' : noRoom ? ' · no free slots, upgrade or ascend floors' : ''}. Tap a building in the street view to jump here; Whole street shows every lot.</p>`;
-  if(dmg.length) h += `<div class="bld"><div class="bh"><b>Town damaged</b><span class="lv">${dmg.map(id => BLD.find(b => b.id === id).name).join(', ')} disabled</span><button type="button" data-act="repairTown" data-g="15">Repair town: 15 gold</button></div></div>`;
-  h += BLD.map(b => {
-    const l = S.b[b.id], dm = S.damaged[b.id], c = l >= b.max ? null : b.cost(l);
-    let x = `<div class="bld${dm ? ' dmg' : ''}" id="bld-${b.id}"><div class="bh"><b>${b.name}</b><span class="lv">${dm ? 'Damaged' : l ? 'Level ' + l : 'Empty plot'}</span>` + (c ? `<button type="button" data-act="bup" data-id="${b.id}" ${gc(c)}>${l ? 'Upgrade' : 'Build'}: ${costTxt(c)}</button>` : '<span class="lv">Max level</span>') + `</div><p>${b.desc(Math.max(1, l))}</p>`;
-    if(l && !dm){
-      x += '<div class="acts2">';
-      if(b.id === 'barracks') x += rec('archer') + rec('netter');
-      if(b.id === 'foundry') x += rec('ballista') + rec('cannon');
-      if(b.id === 'masons') x += `<button type="button" data-act="worker" data-g="30" data-lock="${S.workers >= S.b.masons ? 1 : 0}">Worker ${S.workers}/${S.b.masons}: 30 gold</button>` + rec('spire');
-      if(b.id === 'temple') x += rec('inquisitor');
-      x += '</div>';
-    }
-    return x + '</div>';
-  }).join('');
-  $('#buildings').innerHTML = h;
+const DEF_ROLE = {archer:'Fast, cheap ranged damage', netter:'Nets slow angels and stop Herald dashes', ballista:'Heavy, long-range bolts', cannon:'Breaks Throne shields and still hurts', inquisitor:'Silences healing Virtues', spire:'Strikes Archangels and weakens their lightning'};
+const costBtn = (act, label, c, extra = '', lock = 0, cls = 'big') => `<button type="button" class="${cls}" data-act="${act}" ${extra} ${gc(c)} data-lock="${lock ? 1 : 0}"><span>${label}</span><span class="cost">${costTxt(c)}</span></button>`;
+const backBtn = '<button type="button" class="back" data-open="home">‹ Lower City</button>';
+function cardHome(){
+  const dmg = Object.keys(S.damaged);
+  let h = `<div class="ch"><h3>Lower City</h3><span>City level ${cityLvl()}</span></div>`;
+  if(dmg.length) h += `<div class="alert"><span>Damaged: ${dmg.map(id => BLD.find(b => b.id === id).name).join(', ')}. Disabled until repaired.</span><button type="button" class="big" data-act="repairTown" data-g="15"><span>Repair the town</span><span class="cost">15 gold</span></button></div>`;
+  h += '<div class="tiles">' + BLD.map(b => {
+    const l = S.b[b.id], dm = S.damaged[b.id], c = l < b.max ? b.cost(l) : null, nm = b.id === 'temple' && !l ? 'Shrine' : b.name;
+    return `<button type="button" class="tile${dm ? ' dmg' : ''}" data-open="bld:${b.id}"${c ? ` data-rg="${c.gold || 0}" data-ra="${c.aether || 0}"` : ''}><b>${nm}</b><span>${dm ? 'Damaged' : l ? 'Level ' + l : b.id === 'temple' ? 'Hidden' : 'Empty lot'}</span><em>${l ? 'Upgrade' : 'Build'} ready</em></button>`;
+  }).join('') + '</div>';
+  h += `<div class="ch"><h4>Tower</h4><span>${alive().length}/${nF()} standing · ${deployed()}/${cap()} defenders</span></div><div class="floors">`;
+  for(let i = nF() - 1; i >= 0; i--){ const f = S.floors[i], open = !f.dead && f.def.length < slots(i); h += `<button type="button" class="fbtn" data-open="floor:${i}"><b>F${i + 1}</b><span class="hp"><i id="hp${i}"></i></span><span>${f.dead ? 'Ruined' : f.def.length + '/' + slots(i) + ' defenders'}</span>${open ? '<em>+ free slot</em>' : ''}</button>`; }
+  return h + '</div><p class="note2">Tap a building in the street or a floor on the tower to manage it.</p>';
 }
-function renderTower(){
-  const n = nF(), c = ascCost();
-  let h = canAscend() ? `<button type="button" id="ascend" data-act="ascend" ${gc(c)}>Ascend to floor ${n + 1}: ${costTxt(c)}</button>` : `<button type="button" id="ascend" disabled>Survive Judgment ${S.wave} to ascend</button>`;
-  h += `<p class="hint2">Tap a floor here or on the tower to manage it.</p>`;
-  for(let i = n - 1; i >= 0; i--){
-    const f = S.floors[i], sel = R.sel === i, sp = f.spec ? `<span><i class="spec" style="background:${flip(ink(SPECS[f.spec].col))}"></i>${SPECS[f.spec].name}</span>` : '';
-    h += `<div class="fl${sel ? ' sel' : ''}" id="fl${i}"><div class="fh" data-act="sel" data-i="${i}" role="button" tabindex="0" aria-expanded="${sel}"><span class="fn">Floor ${i + 1}</span><span class="hp"><i id="hp${i}"></i></span><span id="hpt${i}"></span><span>${FUP[f.lvl].name}</span>${sp}<span>${f.def.length}/${slots(i)} · ${TGT[f.tgt]}</span></div>`;
-    if(sel){
-      h += '<div class="fb"><div class="row">';
-      h += f.dead ? `<button type="button" data-act="rebuild" data-i="${i}" data-g="18">Rebuild: 18 gold</button>` : `<button type="button" data-act="mend" data-i="${i}" data-g="8" data-lock="${f.hp >= maxHP(i) - .5 ? 1 : 0}">Mend +25 HP: 8 gold</button>`;
-      if(f.lvl < 3 && !f.dead){ const u = FUP[f.lvl + 1]; h += `<button type="button" data-act="fup" data-i="${i}" data-g="${u.cost}">${u.name} (${u.slots} slots, +${u.bonus * 100}%): ${u.cost} gold</button>`; }
-      h += '</div><div class="row">';
-      h += `<label>Target <select data-act="tgt" data-i="${i}">${Object.entries(TGT).map(([k, v]) => `<option value="${k}"${f.tgt === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
-      h += f.lvl >= 1 ? `<label>Specialise <select data-act="spec" data-i="${i}"><option value="">None</option>${Object.entries(SPECS).map(([k, v]) => `<option value="${k}"${f.spec === k ? ' selected' : ''}>${v.name} (${v.what})</option>`).join('')}</select></label>` : '<span>Upgrade to Level I to specialise</span>';
-      h += '</div>';
-      for(let k = 0; k < slots(i); k++){
-        const u = f.def[k];
-        if(!u){ h += `<div class="row">Slot ${k + 1}: empty</div>`; continue; }
-        const opts = [];
-        S.floors.forEach((g, j) => { if(j === i || g.dead) return; if(g.def.length < slots(j)) opts.push(`<option value="${j}">Floor ${j + 1} (free slot)</option>`); else g.def.forEach((v, m) => opts.push(`<option value="${j}:${m}">Floor ${j + 1}: swap with ${DEF[v].name}</option>`)); });
-        h += `<div class="row">Slot ${k + 1}: ${DEF[u].name}${f.spec && DEF[u].spec === f.spec ? ' (specialised)' : ''} <select data-act="move" data-i="${i}" data-k="${k}" aria-label="Move ${DEF[u].name}"><option value="">Move to…</option>${opts.join('')}</select></div>`;
-      }
-      if(f.dead) h += `<div class="row">Ruined: its defenders stand idle${f.rb > 0 ? `. Masons have rebuilt ${Math.round(f.rb / 12 * 100)}%` : ''}.</div>`;
-      h += '</div>';
-    }
-    h += '</div>';
+function cardBld(id){
+  const b = BLD.find(x => x.id === id), l = S.b[id], dm = S.damaged[id], c = l < b.max ? b.cost(l) : null, secret = id === 'temple' && !l;
+  let h = backBtn + `<div class="ch"><h3>${secret ? 'The hidden shrine' : b.name}</h3><span>${dm ? 'Damaged' : l ? 'Level ' + l + ' of ' + b.max : 'Not built'}</span></div>`;
+  h += `<p>${secret ? 'A handful of the faithful keep a secret shrine beneath the street. Raise it into a Temple to unlock Inquisitors and Smite.' : b.desc(Math.max(1, l))}</p>`;
+  if(dm) h += costBtn('repairTown', 'Repair the town', {gold:15});
+  else if(c) h += costBtn('bup', l ? 'Upgrade to level ' + (l + 1) : secret ? 'Raise the Temple' : 'Build the ' + b.name, c, `data-id="${id}"`);
+  else h += '<p class="note2">Fully upgraded.</p>';
+  const trains = Object.entries(DEF).filter(([, d]) => d.need === id), on = l && !dm;
+  if(trains.length){
+    h += `<h4>Trains</h4><div class="units">${trains.map(([k, d]) => `<div class="unit${on ? '' : ' off'}"><canvas data-icon="${k}" width="28" height="32" aria-hidden="true"></canvas><div><b>${d.name} · ${d.cost} gold</b><span>${DEF_ROLE[k]}</span></div></div>`).join('')}</div>`;
+    h += `<p class="note2">${on ? 'Recruit them from an empty slot on any tower floor.' : 'Build this to unlock them.'}</p>`;
+    if(on && freeSlot() >= 0) h += `<button type="button" class="big alt" data-open="floor:${freeSlot()}"><span>Open a floor with a free slot</span><span class="cost">F${freeSlot() + 1}</span></button>`;
   }
-  $('#tower').innerHTML = h;
+  if(id === 'barracks') h += `<p class="note2">Recruitment room: ${deployed()} of ${cap()} defenders.</p>`;
+  if(id === 'masons' && on) h += `<h4>Workers</h4><p class="note2">${Math.min(S.workers, S.b.masons)} of ${S.b.masons} hired. They repair floors in combat and rebuild ruins between Judgments.</p>` + costBtn('worker', 'Hire a worker', {gold:30}, '', S.workers >= S.b.masons);
+  if(id === 'temple' && on) h += `<p class="note2">Smite deals ${25 + 15 * l} damage to every angel in view, every 25 seconds. Its button is under the battlefield.</p>`;
+  return h;
 }
+function cardFloor(c){
+  const i = Math.max(0, Math.min(c.i, nF() - 1)), f = S.floors[i], m = maxHP(i);
+  let h = backBtn + '<div class="fchips">' + S.floors.map((g, j) => `<button type="button" class="chip${j === i ? ' on' : ''}${g.dead ? ' dead' : ''}" data-open="floor:${j}">F${j + 1}</button>`).reverse().join('') + '</div>';
+  h += `<div class="ch"><h3>Floor ${i + 1}</h3><span>${FUP[f.lvl].name}${f.spec ? ' · ' + SPECS[f.spec].name : ''}</span></div>`;
+  h += `<div class="hpbig"><span class="hp"><i id="hp${i}"></i></span><b id="hpt${i}"></b></div><div class="row2">`;
+  h += f.dead ? costBtn('rebuild', 'Rebuild', {gold:18}, `data-i="${i}"`) : costBtn('mend', 'Mend +25', {gold:8}, `data-i="${i}"`, f.hp >= m - .5);
+  if(f.lvl < 3 && !f.dead){ const u = FUP[f.lvl + 1]; h += costBtn('fup', `${u.name}: ${u.slots} slots, +${u.bonus * 100}%`, {gold:u.cost}, `data-i="${i}"`); }
+  h += '</div>';
+  if(f.dead && f.rb > 0) h += `<p class="note2">Masons have rebuilt ${Math.round(f.rb / 12 * 100)}%.</p>`;
+  h += `<h4>Defenders <span>${f.def.length}/${slots(i)}${f.dead ? ' · idle while ruined' : ''}</span></h4><div class="slots">`;
+  for(let k = 0; k < slots(i); k++){
+    const u = f.def[k];
+    h += u ? `<button type="button" class="slot${c.slot === k ? ' on' : ''}" data-slot="${k}" aria-pressed="${c.slot === k}"><canvas data-icon="${u}" width="28" height="32" aria-hidden="true"></canvas><span>${DEF[u].name}${f.spec && DEF[u].spec === f.spec ? ' +40%' : ''}</span></button>`
+           : `<button type="button" class="slot empty${c.rec ? ' on' : ''}" data-recruit="1"${f.dead ? ' disabled' : ''} aria-pressed="${!!c.rec}"><b>+</b><span>Recruit</span></button>`;
+  }
+  h += '</div>';
+  if(c.rec && !f.dead){
+    const full = deployed() >= cap();
+    h += `<div class="pick"><p class="note2">${full ? `Recruitment is full (${deployed()}/${cap()}). Upgrade the Barracks for more room.` : 'Choose a defender for this slot.'}</p><div class="units">` + Object.entries(DEF).map(([k, d]) => { const ok = lvl(d.need) > 0; return `<button type="button" class="unit" data-act="recto" data-k="${k}" data-i="${i}" data-g="${d.cost}" data-lock="${!ok || full ? 1 : 0}"><canvas data-icon="${k}" width="28" height="32" aria-hidden="true"></canvas><div><b>${d.name} · ${d.cost} gold</b><span>${ok ? DEF_ROLE[k] : 'Needs the ' + BLD.find(b => b.id === d.need).name}</span></div></button>`; }).join('') + '</div></div>';
+  } else if(c.slot != null && f.def[c.slot]){
+    const u = f.def[c.slot], opts = [];
+    for(let j = nF() - 1; j >= 0; j--){ const g = S.floors[j]; if(j === i || g.dead) continue; if(g.def.length < slots(j)) opts.push(`<button type="button" class="chip" data-act="mv" data-i="${i}" data-k="${c.slot}" data-to="${j}">F${j + 1} · free slot</button>`); else g.def.forEach((v, mm) => opts.push(`<button type="button" class="chip" data-act="mv" data-i="${i}" data-k="${c.slot}" data-to="${j}:${mm}">F${j + 1} · swap ${DEF[v].name}</button>`)); }
+    h += `<div class="pick"><p><b>${DEF[u].name}</b> · ${DEF_ROLE[u]}</p><p class="note2">${opts.length ? 'Move it to another floor:' : 'No other floor to move to yet.'}</p><div class="fchips">${opts.join('')}</div></div>`;
+  }
+  h += `<h4>Target</h4><div class="seg">${Object.entries(TGT).map(([k, v]) => `<button type="button" data-act="tgt" data-i="${i}" data-v="${k}" class="${f.tgt === k ? 'on' : ''}" aria-pressed="${f.tgt === k}">${v}</button>`).join('')}</div>`;
+  h += '<h4>Specialise</h4>' + (f.lvl >= 1 ? `<div class="seg">${[['', 'None'], ...Object.entries(SPECS).map(([k, v]) => [k, v.name])].map(([k, v]) => `<button type="button" data-act="spec" data-i="${i}" data-v="${k}" class="${(f.spec || '') === k ? 'on' : ''}" aria-pressed="${(f.spec || '') === k}">${v}</button>`).join('')}</div><p class="note2">${f.spec ? SPECS[f.spec].name + ': +40% damage for ' + SPECS[f.spec].what + '.' : 'A focus gives +40% damage to matching defenders.'}</p>` : '<p class="note2">Upgrade to Level I to specialise.</p>');
+  return h;
+}
+function cardGuide(){ return backBtn + '<div class="ch"><h3>Field guide</h3><span>Know your enemy</span></div>' + Object.entries(ANG).map(([k, d]) => `<div class="gd"><canvas data-k="${k}" width="52" height="48" aria-hidden="true"></canvas><div><b>${d.name}</b><p>${d.info}</p></div></div>`).join(''); }
+function cardLog(){ return backBtn + '<div class="ch"><h3>Chronicle</h3><span>Latest first</span></div><ol class="logl">' + R.log.map(m => `<li>${m}</li>`).join('') + '</ol><p class="note2">Progress saves automatically in this browser. <button type="button" id="reset">Start over</button></p>'; }
+function paintIcons(){
+  if(!SC) return;
+  document.querySelectorAll('#card canvas[data-icon], #card canvas[data-k]').forEach(cv => { try{
+    const key = cv.dataset.icon || cv.dataset.k + '0', img = SC.textures.get(key).getSourceImage(), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    const ratio = Math.min(1, (cv.width - 2) / img.width, (cv.height - 2) / img.height), w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
+    ctx.fillStyle = '#ddb787'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, Math.floor((cv.width - w) / 2), Math.floor((cv.height - h) / 2), w, h);
+  }catch(e){} });
+}
+function renderCard(){
+  const c = R.card || {t:'home'};
+  if(c.t === 'floor' && !S.floors[c.i]) c.i = nF() - 1;
+  $('#card').innerHTML = c.t === 'bld' ? cardBld(c.id) : c.t === 'floor' ? cardFloor(c) : c.t === 'guide' ? cardGuide() : c.t === 'log' ? cardLog() : cardHome();
+  R.sel = c.t === 'floor' ? c.i : -1;
+  paintIcons();
+  document.querySelectorAll('.topnav [data-open]').forEach(b => b.classList.toggle('on', b.dataset.open === (c.t === 'home' ? 'home' : c.t)));
+}
+function openCard(c){ R.card = c; renderCard(); refresh(); $('#card').scrollTop = 0; }
 function renderPreview(){
   const n = S.wave, c = waveComp(n), r = waveReward(n);
   const parts = Object.entries(c).filter(([, v]) => v).map(([k, v]) => k === 'arch' ? 'an Archangel' : v + ' ' + ANG[k].name.toLowerCase() + (v === 1 ? '' : 's'));
   $('#preview').textContent = `Judgment ${n}: ${parts.join(', ')}. Reward: ${r.gold} gold, ${r.aether} aether. Lost if every floor falls${c.arch ? ' or the Archangel lands' : ''}.`;
 }
-function renderGuide(s){
-  $('#guide').innerHTML = Object.entries(ANG).map(([k, d]) => `<div class="gd"><canvas data-k="${k}" width="52" height="48" aria-hidden="true"></canvas><div><b>${d.name}</b><p>${d.info}</p></div></div>`).join('');
-  document.querySelectorAll('#guide canvas').forEach(cv => { try{ const img = s.textures.get(cv.dataset.k + '0').getSourceImage(), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
-    const ratio=Math.min(1,50/img.width,46/img.height), w=Math.round(img.width*ratio), h=Math.round(img.height*ratio);
-    ctx.fillStyle='#ddb787';ctx.fillRect(0,0,52,48);ctx.drawImage(img,Math.floor((52-w)/2),Math.floor((48-h)/2),w,h);
-  }catch(e){} });
-}
+function renderGuide(s){ renderCard(); }
 function refresh(){
   $('#r-gold').textContent = Math.floor(S.gold); $('#r-aether').textContent = S.aether; $('#r-city').textContent = cityLvl();
   document.querySelectorAll('[data-g]').forEach(b => b.disabled = b.dataset.lock === '1' || S.gold < +b.dataset.g || S.aether < +(b.dataset.a || 0));
-  S.floors.forEach((f, i) => { const el = $('#hp' + i), tx = $('#hpt' + i); if(!el) return; const m = maxHP(i); el.style.width = (f.dead ? 0 : Math.max(0, f.hp / m) * 100) + '%'; tx.textContent = f.dead ? 'Ruined' : Math.ceil(Math.max(0, f.hp)) + '/' + m; });
+  S.floors.forEach((f, i) => { const el = $('#hp' + i), tx = $('#hpt' + i), m = maxHP(i); if(el) el.style.width = (f.dead ? 0 : Math.max(0, f.hp / m) * 100) + '%'; if(tx) tx.textContent = f.dead ? 'Ruined' : Math.ceil(Math.max(0, f.hp)) + ' / ' + m; });
+  document.querySelectorAll('[data-rg]').forEach(t => t.classList.toggle('ready', S.gold >= +t.dataset.rg && S.aether >= +t.dataset.ra));
+  const asc = $('#ascend'), ac = ascCost();
+  if(canAscend()){ asc.textContent = `Ascend: ${costTxt(ac)}`; asc.disabled = !can(ac); } else { asc.textContent = `Ascend after J${S.wave}`; asc.disabled = true; }
   const al = alive().length;
   $('#standing').textContent = al + '/' + nF(); $('#dcount').textContent = deployed() + '/' + cap(); $('#wk').textContent = Math.min(S.workers, S.b.masons);
   $('#hudL').innerHTML = '<span class="u">Babel</span> · Judgment ' + S.wave; $('#hudR').textContent = Math.floor(S.fallen) + ' fallen';
@@ -320,14 +406,8 @@ function refresh(){
   const ab = $('#ability'), tl = lvl('temple');
   if(!tl){ ab.disabled = true; ab.textContent = 'Smite (build a temple)'; }
   else { const cd = Math.ceil((R.ready - performance.now()) / 1000); ab.disabled = cd > 0; ab.textContent = cd > 0 ? `Smite (${cd}s)` : `Smite: ${25 + 15 * tl} to all`; }
-  $('#townN').textContent = 'City level ' + cityLvl() + (Object.keys(S.damaged).length ? ' · damaged' : '');
-  $('#towerN').textContent = al + '/' + nF() + ' floors standing';
-  $('#logN').textContent = R.log[0] || '';
 }
-function selectFloor(i){
-  R.sel = i; $('#towerMenu').open = true; renderTower(); refresh();
-  const el = $('#fl' + i); if(el){ el.scrollIntoView({block:'nearest'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 700); }
-}
+function selectFloor(i){ openCard({t:'floor', i}); }
 function recruit(k){
   const d = DEF[k];
   if(!lvl(d.need) || deployed() >= cap() || S.gold < d.cost) return;
@@ -348,6 +428,10 @@ function act(a, d){
   switch(a){
     case 'bup': { const b = BLD.find(x => x.id === d.id), l = S.b[b.id]; if(l >= b.max) return; const c = b.cost(l); if(!can(c)) return; pay(c); S.b[b.id]++; play('build'); log(`${b.name} ${S.b[b.id] > 1 ? 'upgraded to level ' + S.b[b.id] : 'built'}.`); break; }
     case 'rec': recruit(d.k); return;
+    case 'recto': { const k = d.k, dd = DEF[k], f = S.floors[i]; if(!f || f.dead || !lvl(dd.need) || deployed() >= cap() || S.gold < dd.cost || f.def.length >= slots(i)) return; S.gold -= dd.cost; f.def.push(k); play('mount'); log(`${dd.name} posted to floor ${i + 1}.`); if(R.card) R.card.rec = false; break; }
+    case 'mv': moveDef(i, +d.k, d.to); if(R.card) R.card.slot = null; break;
+    case 'tgt': { const f = S.floors[i]; if(!f || !TGT[d.v]) return; f.tgt = d.v; play('click'); break; }
+    case 'spec': { const f = S.floors[i]; if(!f || f.lvl < 1) return; f.spec = SPECS[d.v] ? d.v : null; play('click'); log(`Floor ${i + 1} ${f.spec ? 'specialised: ' + SPECS[f.spec].name : 'no longer specialised'}.`); break; }
     case 'worker': if(S.workers >= S.b.masons || S.gold < 30) return; S.gold -= 30; S.workers++; play('mount'); log('A mason joins the scaffolding.'); break;
     case 'repairTown': if(S.gold < 15) return; S.gold -= 15; S.damaged = {}; play('build'); log('The Lower City is repaired.'); break;
     case 'ascend': { const c = ascCost(); if(!canAscend() || !can(c)) return; pay(c); S.floors.push(mkF([])); S.floors[nF() - 1].hp = maxHP(nF() - 1); play('raise'); log(`Babel ascends to floor ${nF()}.`); break; }
@@ -360,20 +444,16 @@ function act(a, d){
   changed(true);
 }
 $('#town').addEventListener('click', e => {
-  const fh = e.target.closest('.fh');
-  if(fh){ const i = +fh.dataset.i; R.sel = R.sel === i ? -1 : i; play('click'); renderTower(); refresh(); return; }
+  const o = e.target.closest('[data-open]');
+  if(o){ const [t, v] = o.dataset.open.split(':'); play('click'); openCard(t === 'home' ? null : t === 'bld' ? {t, id:v} : t === 'floor' ? {t, i:+v} : {t}); return; }
+  const sl = e.target.closest('[data-slot]');
+  if(sl && R.card){ const k = +sl.dataset.slot; R.card.slot = R.card.slot === k ? null : k; R.card.rec = false; play('click'); renderCard(); refresh(); return; }
+  const rc = e.target.closest('[data-recruit]');
+  if(rc && !rc.disabled && R.card){ R.card.rec = !R.card.rec; R.card.slot = null; play('click'); renderCard(); refresh(); return; }
   const b = e.target.closest('button[data-act]'); if(!b || b.disabled) return;
   act(b.dataset.act, b.dataset);
 });
-$('#town').addEventListener('keydown', e => { const fh = e.target.closest('.fh'); if(fh && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); fh.click(); } });
-$('#town').addEventListener('change', e => {
-  const el = e.target, d = el.dataset; if(!d.act) return;
-  const i = +d.i, f = S.floors[i]; if(!f) return;
-  if(d.act === 'spec'){ f.spec = SPECS[el.value] ? el.value : null; play('click'); log(`Floor ${i + 1} ${f.spec ? 'specialised: ' + SPECS[f.spec].name : 'no longer specialised'}.`); }
-  else if(d.act === 'tgt'){ f.tgt = TGT[el.value] ? el.value : 'nearest'; play('click'); }
-  else if(d.act === 'move'){ if(!el.value) return; moveDef(i, +d.k, el.value); }
-  changed(true);
-});
+$('#ascend').addEventListener('click', () => act('ascend', {}));
 $('#wave').addEventListener('click', () => {
   if(R.wave.active || !SC) return;
   const c = waveComp(S.wave), q = [];
@@ -390,10 +470,10 @@ $('#ability').addEventListener('click', () => {
   R.angels.filter(a => a.alive && a.spr.y > cam.scrollY - 10 && a.spr.y < cam.scrollY + 410).forEach(a => SC.applyHit(a, dmg, 'smite'));
   refresh();
 });
-$('#reset').addEventListener('click', e => {
-  const t = e.currentTarget;
+$('#town').addEventListener('click', e => {
+  const t = e.target.closest('#reset'); if(!t) return;
   if(t.dataset.sure){
-    S = fresh(); normalize(); R.angels.forEach(a => SC && SC.kill(a, true)); R.wave = {active:false, queue:[], t:0, boss:null}; R.log = []; R.sel = -1;
+    S = fresh(); normalize(); R.angels.forEach(a => SC && SC.kill(a, true)); R.wave = {active:false, queue:[], t:0, boss:null}; R.log = []; R.sel = -1; R.card = null;
     log('A new tower begins.'); changed(true); delete t.dataset.sure; t.textContent = 'Start over';
   } else { t.dataset.sure = 1; t.textContent = 'Tap again to wipe progress'; setTimeout(() => { delete t.dataset.sure; t.textContent = 'Start over'; }, 3000); }
 });
@@ -954,7 +1034,7 @@ function hitBoxes(){
 }
 // ---------- high-detail street view ----------
 const TC = {K0:'!#040302', K1:'!#0a0705', K2:'!#17100c', BG:'!#1f130c', B1:'!#2e1c11', B2:'!#3d2616', B3:'!#4e311c', B4:'!#5f3c22', B5:'!#714829', B6:'!#835532', B7:'!#96623b', B8:'!#a97245', B9:'!#b98353', B10:'!#c69462', T0:'!#ddb787', T1:'!#e7c99c', T2:'!#f1dcb6', S2:'!#5a2c16', S3:'!#7a3f20', S4:'!#94532c', S5:'!#a86a3c', S6:'!#bd8250', S7:'!#cc9866', S8:'!#d6aa78', U1:'!#2b261b', U2:'!#433b2a', U3:'!#5b523d', U4:'!#746a52', U5:'!#8d8268', U6:'!#a69a7e', U7:'!#bbad8c'};
-const TW = 1280, TH = 440;
+const TW = 1280, TH = 520;
 const SKYLINE = (() => { const r = rnd(211), o = []; for(let x = -4; x < WW + 4;){ const w = 6 + r() * 12, k = r(); o.push({x, w, h:8 + r() * 16, k:k < .18 ? 'dome' : k < .3 ? 'tower' : k < .4 ? 'palm' : 'block', lit:r()}); x += w + r() * 3; } return o; })();
 function townPen(ctx, sc){
   const P = pen(ctx, false, sc), hx = c => c[0] === '!' ? c.slice(1) : ink(c);
@@ -1224,7 +1304,7 @@ function drawTown(){
   const t = R.t, g = growth(), L = S.b.temple, tdm = S.damaged.temple;
   const tz = R.map ? 1 : 4.2 - 3.2 * Math.pow(g, .8);
   R.z = R.z ? (Math.abs(tz - R.z) < .02 ? tz : R.z + (tz - R.z) * .3) : tz;
-  const z = R.z, sc = z * 4, ox = Math.round(640 - TCX * sc), oy = Math.round(308 + 40 * (z - 1) / 3.2 - GY * sc);
+  const z = R.z, sc = z * 4, ox = Math.round(640 - TCX * sc), oy = Math.round(378 + 44 * (z - 1) / 3.2 - GY * sc);
   R.cam = {sc, ox, oy};
   const v = [(-ox) / sc - 6, (TW - ox) / sc + 6];
   const nh = Math.floor(FRONT.length * Math.min(1, Math.max(0, (g - .06) / .75))), nr = Math.floor(REAR.length * Math.min(1, Math.max(0, (g - .3) / .6)));
@@ -1279,15 +1359,10 @@ function drawTown(){
 }
 const lotAt = e => {
   if(!R || !R.cam) return null;
-  const rc = TV.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * 1280, cy = (e.clientY - rc.top) / rc.height * 440, x = (cx - R.cam.ox) / R.cam.sc, y = (cy - R.cam.oy) / R.cam.sc, hb = hitBoxes();
+  const rc = TV.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * 1280, cy = (e.clientY - rc.top) / rc.height * 520, x = (cx - R.cam.ox) / R.cam.sc, y = (cy - R.cam.oy) / R.cam.sc, hb = hitBoxes();
   return BLD.find(b => { const [px, py, w, h] = hb[b.id]; return x >= px && x <= px + w && y >= py && y <= py + h + 14; });
 };
-TV.addEventListener('click', e => {
-  const d = lotAt(e); if(!d) return;
-  play('click'); $('#townMenu').open = true;
-  const row = $('#bld-' + d.id); row.scrollIntoView({block:'nearest', behavior:'smooth'});
-  row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900);
-});
+TV.addEventListener('click', e => { const d = lotAt(e); if(!d) return; play('click'); openCard({t:'bld', id:d.id}); });
 TV.addEventListener('mousemove', e => { const d = lotAt(e); TV.title = d ? (d.id === 'temple' && !S.b.temple ? 'The hidden shrine (build the Temple to raise it)' : d.name + (S.damaged[d.id] ? ' (damaged)' : S.b[d.id] ? ' (level ' + S.b[d.id] + ')' : ' (empty lot)')) : ''; });
 $('#mapBtn').addEventListener('click', () => { R.map = !R.map; $('#mapBtn').textContent = R.map ? 'Shrine view' : 'Whole street'; $('#mapBtn').setAttribute('aria-pressed', R.map); play('click'); drawTown(); });
 
@@ -1672,7 +1747,7 @@ Object.assign(GAP, {net:.1, cannon:.1, holy:.1, zap:.1, heal:.3, tap:.25, shield
 
 function start(data){
   S = loadState(data); normalize();
-  R = {wave:{active:false, queue:[], t:0, boss:null}, ready:0, angels:[], shots:[], bolts:[], beams:[], cd:{}, trickle:1, rcd:0, log:[], t:0, sel:-1, tk:0};
+  R = {card:null, wave:{active:false, queue:[], t:0, boss:null}, ready:0, angels:[], shots:[], bolts:[], beams:[], cd:{}, trickle:1, rcd:0, log:[], t:0, sel:-1, tk:0};
   log('The tower rises, and heaven takes notice.');
   renderAll();
   setInterval(refresh, 150);
