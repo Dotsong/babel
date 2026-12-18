@@ -299,7 +299,10 @@ function renderPreview(){
 }
 function renderGuide(s){
   $('#guide').innerHTML = Object.entries(ANG).map(([k, d]) => `<div class="gd"><canvas data-k="${k}" width="52" height="48" aria-hidden="true"></canvas><div><b>${d.name}</b><p>${d.info}</p></div></div>`).join('');
-  document.querySelectorAll('#guide canvas').forEach(cv => { try{ const img = s.textures.get(cv.dataset.k + '0').getSourceImage(), ctx = cv.getContext('2d'); ctx.drawImage(img, Math.floor((52 - img.width) / 2), Math.floor((48 - img.height) / 2)); const d = ctx.getImageData(0, 0, 52, 48), px = d.data; for(let i = 0; i < px.length; i += 4){ if(!px[i + 3]) continue; const h = '#' + [px[i], px[i + 1], px[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''), f = flip(h); if(f !== h){ const n = parseInt(f.slice(1), 16); px[i] = n >> 16; px[i + 1] = n >> 8 & 255; px[i + 2] = n & 255; } } ctx.putImageData(d, 0, 0); }catch(e){} });
+  document.querySelectorAll('#guide canvas').forEach(cv => { try{ const img = s.textures.get(cv.dataset.k + '0').getSourceImage(), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+    const ratio=Math.min(1,50/img.width,46/img.height), w=Math.round(img.width*ratio), h=Math.round(img.height*ratio);
+    ctx.fillStyle='#ddb787';ctx.fillRect(0,0,52,48);ctx.drawImage(img,Math.floor((52-w)/2),Math.floor((48-h)/2),w,h);
+  }catch(e){} });
 }
 function refresh(){
   $('#r-gold').textContent = Math.floor(S.gold); $('#r-aether').textContent = S.aether; $('#r-city').textContent = cityLvl();
@@ -424,18 +427,234 @@ function pen(ctx, inv, sc = 1){
 
 let RS = 3;
 function art(s, key, w, h, fn, sc = 1){ const t = s.textures.createCanvas(key, w * sc, h * sc); fn(pen(t.getContext(), false, sc)); t.refresh(); }
-function wing(P, sx, sy, tx, ty, bx, by, cx, cy, c, cd, n){
-  P.curve(sx, sy, cx, cy, tx, ty, c);
-  let px = tx, py = ty;
-  for(let k = 1; k <= n; k++){
-    const t = k / n, x = tx + (bx - tx) * t, y = ty + (by - ty) * t;
-    let nx = y - py, ny = -(x - px); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-    const mx = (px + x) / 2, my = (py + y) / 2;
-    if(nx * (mx - sx) + ny * (my - sy) < 0){ nx = -nx; ny = -ny; }
-    P.curve(px, py, mx + nx * 2.4, my + ny * 2.4, x, y, c);
-    if(k < n) P.ln(x, y, x + (sx - x) * .55, y + (sy - y) * .55, cd);
-    px = x; py = y;
+// Two texture pixels per world unit. Cache all poses once, never redraw during combat.
+const FIG = .5;
+function figure(s,key,w,h,paint){
+  art(s,key,w,h,P=>{
+    const K='!#040302',D='!#2e1c11',B='!#5a2c16',R='!#94532c',G='!#bd8250',T='!#ddb787',I='!#f1dcb6',U='!#433b2a',V='!#a69a7e';
+    const {ln:L,fill:F,dot:X,circ:O,ell:E,curve:C}=P;
+    // Scanline fill keeps the fine ink outlines crisp at fractional wing angles.
+    function poly(points,fill,edge=K){
+      const a=points.map(([x,y])=>[Math.round(x),Math.round(y)]);
+      const ys=a.map(p=>p[1]);
+      for(let y=Math.min(...ys);y<Math.max(...ys);y++){
+        const xs=[];
+        for(let i=0;i<a.length;i++){
+          const [x0,y0]=a[i],[x1,y1]=a[(i+1)%a.length];
+          if((y0>y)!==(y1>y))xs.push(Math.round(x0+(y-y0)*(x1-x0)/(y1-y0)));
+        }
+        xs.sort((a,b)=>a-b);
+        for(let i=0;i<xs.length;i+=2)F(xs[i],y,xs[i+1]-xs[i]+1,1,fill);
+      }
+      P.path(a,edge,true);
+    }
+    function disk(x,y,r,c,edge=K){
+      for(let j=-r;j<=r;j++){const a=Math.floor(Math.sqrt(r*r-j*j));F(x-a,y+j,2*a+1,1,c)}
+      O(x,y,r,edge);
+    }
+    function star(x,y,r,c){L(x-r,y,x+r,y,c);L(x,y-r-1,x,y+r+1,c);X(x,y,I)}
+    function eye(x,y,r,blink=0){
+      const b=blink===2?0:blink===1?1:Math.ceil(r*.52);
+      if(!b){L(x-r,y,x+r,y,K);return}
+      poly([[x-r,y],[x-1,y-b],[x+1,y-b],[x+r,y],[x+1,y+b],[x-1,y+b]],I);
+      if(b>2)disk(x,y,b-1,G);if(b>5)disk(x,y,3,K);
+      L(x,y-b+1,x,y+b-1,K);X(x-1,y-1,I);
+    }
+    function halo(x,y,r){
+      E(x,y+1,r,2,K);E(x,y,r,2,D);L(x-r+2,y-2,x+r-2,y-2,I);X(x,y+2,G)
+    }
+    // A curved leading edge, overlapping primary feathers and short coverts.
+    function wings(x,y,span,rise,n,base=I,shade=G){
+      for(const side of [-1,1]){
+        const at=(u,v)=>[x+side*u,y+v],joint=at(span*.47,-5+rise*.27);
+        for(let j=n-1;j>=0;j--){
+          const p=j/n,u=span*(1-p*.65),v=rise*(1-p*.75)+p*span*.94;
+          const tip=at(u,v),root=at(1,3+p*5);
+          poly([root,joint,at(u*.86,v-1),tip,at(u*.83,v+3),at(u*.5,v*.58+6)],j%2?T:base,D);
+          L(...root,...at(u*.81,v*.84+1),shade);
+        }
+        poly([at(0,2),at(span*.32,rise*.23-5),joint,at(span*.8,rise*.88),at(span,rise),at(span*.67,rise*.78+4),at(span*.39,rise*.45+5),at(1,7)],base);
+        C(...at(1,4),...at(span*.38,rise*.5-4),...at(span*.82,rise*.92+1),shade);
+        for(let j=1;j<4;j++)L(...at(j*span*.11,rise*j*.08+1),...at(j*span*.11+2,rise*j*.08+3),D);
+      }
+    }
+    paint({poly,disk,star,eye,halo,wings,L,F,X,O,E,C,K,D,B,R,G,T,I,U,V});
+  });
+}
+function makeFigures(s){
+  for(let f=0;f<5;f++){
+    const a=[-1,-.6,0,.65,1][f],sway=Math.round(a*2);
+    figure(s,'watcher'+f,52,44,({wings,halo,poly,eye,L,F,X,D,K,I,T,G})=>{
+      wings(26,21,24,-5+a*11,5);
+      halo(26,6,7);
+      poly([[26,11],[32,17],[33,26],[30,33],[26,39],[21,32],[19,24],[20,17]],I);
+      poly([[26,14],[31,20],[30,26],[26,31],[21,25],[21,20]],K);
+      eye(26,22,5);F(25,21,3,3,I);X(26,22,K);L(25,33,26,37,G);L(28,31,28,33,D);
+    });
+    figure(s,'guard'+f,64,62,({wings,halo,poly,disk,L,F,K,D,B,R,G,T,I})=>{
+      wings(32,25,30,-5+a*13,6,G,B);
+      halo(32,5,9);
+      poly([[32,10],[40,18],[38,30],[26,30],[24,18]],B);
+      F(26,18,13,7,K);L(26,20,38,20,I);L(32,11,32,26,G);F(28,20,3,2,I);F(34,20,3,2,I);
+      for(const dir of [-1,1]){
+        const x=32+dir*11;
+        disk(x,30,5,G);disk(x,30,3,D);
+        L(x,34,x+dir*2,48,K);L(x+1,35,x+dir*2+1,45,B);
+        L(x-dir*1,40,x+dir*5,40,K);
+      }
+      poly([[21,30],[32,26],[43,30],[41,45],[32,57],[23,45]],K);
+      poly([[23,32],[32,28],[41,32],[39,45],[32,53],[25,45]],R,G);
+      poly([[32,29],[40,33],[38,44],[32,52]],D,D);
+      L(32,32,32,48,I);L(27,37,37,37,T);disk(32,37,2,I);
+    });
+    figure(s,'herald'+f,68,56,({wings,halo,poly,disk,C,L,F,K,D,G,I,U,V,T})=>{
+      wings(29,21,27,-7+a*10,4,V,U);
+      for(let i=0;i<3;i++)C(29+i*2,31,19+i,42,4+i*6,47+sway+i*3,i===1?G:D);
+      poly([[29,19],[37,28],[29,40],[15,46+sway],[23,32]],U);
+      L(28,27,22,39,T);L(30,31,26,39,V);
+      disk(31,17,6,I);L(31,15,36,16,K);F(33,16,2,2,D);L(26,15,29,12,U);halo(31,6,7);
+      poly([[33,20],[51,24],[62,21],[57,36],[50,29],[33,22]],G);
+      L(36,21,56,25,I);L(60,24,57,33,D);
+
+      poly([[41,26],[49,29],[46,40],[42,36],[38,38]],D);
+      L(44,29,42,35,T);
+    });
+    figure(s,'virtue'+f,64,66,({wings,halo,poly,disk,star,C,L,F,X,O,K,U,V,I,T,G})=>{
+      wings(32,26,30,-8+a*14,6,V,U);
+      O(32,18,13,G);halo(32,7,8);
+      poly([[32,10],[40,18],[38,31],[47+sway,52],[34,48],[29+sway,61],[18,53],[26,33],[24,19]],U);
+      poly([[32,13],[37,19],[35,25],[32,28],[28,24],[27,19]],I);
+      F(28,20,3,2,K);F(34,20,3,2,K);L(32,23,32,25,U);
+      for(const d of [-1,1]){
+        C(32+6*d,28,32+17*d,40,32+4*d,35,T);
+        L(32+3*d,41,32+8*d+sway,50,V);
+        star(32+17*d,45+3*d+sway,2,K);
+      }
+      disk(32,35,6,K);star(32,35,4,I);L(31,43,29+sway,54,I);
+    });
+    figure(s,'throne'+f,72,72,({poly,eye,disk,O,L,K,R,G,T,I,D})=>{
+      for(let j=0;j<16;j++){
+        const p=j*Math.PI/8,at=(r,b=0)=>[35+r*Math.cos(p+b),35+r*Math.sin(p+b)];
+        poly([at(23,-.15),at(j%2?30:35),at(24,.15)],j%2?G:I);
+      }
+      disk(35,35,27,D);disk(35,35,25,G);disk(35,35,18,K);O(35,35,16,T);
+      for(let j=0;j<12;j++){
+        const p=j*Math.PI/6,x=Math.round(35+21*Math.cos(p)),y=Math.round(35+21*Math.sin(p));
+        disk(x,y,3,I);disk(x,y,1,K);
+      }
+      eye(35,35,15,[0,2,1,0,0][f]);
+    });
+    figure(s,'arch'+f,128,112,({wings,poly,eye,disk,O,L,F,X,star,K,D,B,R,G,T,I})=>{
+      O(64,38,34,D);O(64,38,31,G);
+      for(let j=0;j<=16;j++){
+        const p=j*Math.PI/16;
+        L(64+25*Math.cos(p),38-25*Math.sin(p),64+34*Math.cos(p),38-34*Math.sin(p),D);
+      }
+      wings(64,61,50,18-a*6,7,R,D);
+      wings(64,48,62,-28+a*13,8,I,G);
+      wings(64,56,58,-4+a*15,7,T,B);
+      poly([[42,54],[64,40],[86,54],[75,82],[64,108],[52,80]],K);
+      for(let d of [-1,1]){
+        for(let j=0;j<4;j++)L(64+19*d,55+j*4,64,69+j*5,j%2?R:T);
+        L(64+d*14,62,64+d*23,93,G);disk(64+d*23,94,2,D);
+      }
+      poly([[45,28],[64,35],[83,28],[80,50],[64,67],[48,50]],D);
+      for(let j=-2;j<=2;j++){
+        let x=64+j*8;
+        poly([[x-5,28],[x,8+Math.abs(j)*5],[x+5,28],[x,35]],G);
+        L(x,15+Math.abs(j)*5,x,29,I);
+      }
+      disk(64,28,6,K);star(64,28,4,I);
+      for(let y of [38,45,52])for(let d of [-1,1])eye(64+d*8,y,5);
+      L(64,57,64,61,G);disk(64,74,8,G);eye(64,74,7);L(64,83,64,99,I);
+    });
   }
+
+  for(let f=0;f<4;f++){
+    figure(s,'worker'+f,26,28,({poly,disk,F,L,K,D,G,T,I,U,V})=>{
+      const climb=f>1,step=f===2?3:f===3?-3:0;
+      for(let d of [-1,1])F(14+d*3,19,3,6+d*step,K);
+      poly([[10,13],[20,13],[21,22],[9,22]],U);F(11,19,9,2,G);
+      disk(15,10,5,D);F(11,10,4,2,I);
+      poly([[8,9],[11,5],[17,4],[21,8],[21,9]],G);L(10,8,19,8,T);
+      if(climb){
+        for(let d of [-1,1]){L(15+d*4,15,15+d*7,11+d*step,K);F(14+d*7,10+d*step,3,3,T)}
+      }else{
+        const x=f?4:9,y=f?17:4;
+        L(15,17,8,14,D);L(8,16,x,y,K);L(9,16,x+1,y,G);
+        F(x-3,y-2,7,5,K);F(x-2,y-1,5,2,V);F(7,13,3,3,T);
+      }
+    });
+    figure(s,'flag'+f,46,38,({poly,L,F,X,disk,K,D,R,I,G})=>{
+      L(3,3,3,37,K);L(4,4,4,37,G);disk(3,3,2,I);
+      for(let x=5;x<44;x++){
+        const y=Math.round(7+2*Math.sin(x*.21-f*1.57)),h=16-Math.max(0,x-35);
+        F(x,y,1,h,Math.cos(x*.21-f*1.57)>0?R:D);
+        X(x,y,K);X(x,y+1,G);X(x,y+h,K);
+        if([12,16,20].includes(x))F(x,y+5,2,7,I);
+      }
+    });
+  }
+  for(const pose of [0,1]){
+    const suffix=pose?'Fire':'';
+    for(const type of ['archer','roofguard','netter','inquisitor']){
+      figure(s,type+suffix,28,32,({poly,disk,star,L,C,F,X,O,K,D,R,G,I,T,U,V})=>{
+        const priest=type==='inquisitor',net=type==='netter',hood=priest?K:net?U:type==='roofguard'?R:D;
+        F(7,24,4,7,K);F(13,24,4,7,K);
+        poly([[8,12],[15,12],[18,18],[19,29],[12,26],[3,29],[6,19]],hood);
+        L(7,18,5,26,G);L(10,22,9,26,R);F(7,20,10,2,G);
+        poly([[3,14],[6,5],[12,2],[17,6],[18,14],[9,17]],hood);
+        L(6,7,12,3,V);F(9,8,8,6,K);F(11,9,5,2,I);
+        if(priest){
+          disk(13,10,4,I);F(10,9,2,2,K);F(15,9,2,2,K);L(13,12,13,14,D);
+          L(22,7,22,30,G);L(23,7,23,30,K);disk(22,6,4,D);star(22,6,pose?5:2,I);
+        }else if(net){
+          for(let j=0;j<3;j++){L(9+j*3,11,12+j*3,15,V);L(10+j*3,15,13+j*3,11,V)}
+          const y=pose?10:18;
+          for(let j=0;j<3;j++){L(17+j*3,y,22+j*2,y+8,K);L(16+j*3,y+8,21+j*2,y,G)}
+          F(15,y+7,3,3,K);F(24,y+7,3,3,K);
+        }else{
+          F(9,12,8,3,R);L(10,14,4,18,G);
+          C(19,3,32,14,19,26,K);C(18,4,30,14,18,25,G);
+          const pull=pose?19:11;L(19,3,pull,15,D);L(pull,15,19,26,D);
+          if(!pose){L(9,15,26,15,I);L(24,13,26,15,K)}
+        }
+        F(13,16,10,3,K);F(15,16,7,1,V);F(21,15,3,3,T);
+        for(let x of [7,9,11])F(x,17,1,2,I);
+      });
+    }
+    figure(s,'ballista'+suffix,30,26,({poly,L,F,disk,K,D,G,I,T})=>{
+      poly([[3,24],[13,11],[17,11],[26,24],[21,24],[15,17],[8,24]],D);
+      F(13,5,5,17,K);L(15,7,15,20,G);
+      for(let x of [2,27]){
+        L(x,4+pose*3,15,12,K);L(x,5+pose*3,15,13,G);L(x,4+pose*3,15,pose?8:18,D);
+        disk(x,5+pose*3,2,G);
+      }
+      if(!pose){L(15,2,15,16,I);poly([[12,6],[15,0],[18,6]],T)}
+      disk(15,17,3,G);F(14,16,3,3,K);
+    });
+    figure(s,'cannon'+suffix,30,26,({poly,disk,F,L,K,D,G,T,I,U,V})=>{
+      let x=pose?20:24,y=pose?6:2;
+      poly([[2,15],[x-4,y],[x+4,y+7],[9,23]],U);
+      L(5,15,x-3,y+2,V);L(10,16,x,y+4,D);
+      for(let j of [0,5]){L(x-j-5,y+j,x-j+3,y+8+j,K);L(x-j-4,y+j,x-j+4,y+8+j,G)}
+      disk(9,19,6,D);disk(9,19,4,G);disk(9,19,2,K);
+      F(15,21,11,4,K);F(16,21,8,1,G);
+    });
+    figure(s,'spire'+suffix,24,36,({poly,disk,star,L,F,O,K,D,G,T,I})=>{
+      poly([[3,34],[8,29],[10,10],[14,10],[16,29],[21,34]],D);
+      L(12,12,12,30,T);for(let j of [17,23,29])F(7,j,11,2,G);
+      O(12,9,8,D);disk(12,9,5,K);star(12,9,pose?8:4,I);
+      if(pose)for(let x of [2,21])L(x,5,12,16,T);
+    });
+  }
+  figure(s,'arrow',11,5,({L,K,I})=>{L(0,2,10,2,K);L(0,0,3,2,K);L(0,4,3,2,K);L(7,0,10,2,K);L(7,4,10,2,K);L(3,1,7,1,I)});
+  figure(s,'bolt',15,7,({poly,F,K,G,I})=>{F(0,2,12,3,K);F(1,3,9,1,G);poly([[9,0],[14,3],[9,6]],I)});
+  figure(s,'net',11,11,({L,disk,K,G})=>{for(let i=0;i<3;i++){L(i*3,1,3+i*3,9,K);L(i*3,9,3+i*3,1,G)}for(let x of [1,9])for(let y of [1,9])disk(x,y,1,K)});
+  figure(s,'ball',7,7,({disk,F,K,I})=>{disk(3,3,3,K);F(1,1,2,2,I)});
+  figure(s,'holy',9,9,({star,disk,K,I})=>{disk(4,4,3,K);star(4,4,3,I)});
+  figure(s,'spark',1,1,({X,I})=>X(0,0,I));
+  figure(s,'feather',9,5,({poly,L,K,I})=>{poly([[0,4],[3,1],[8,0],[6,3]],I);L(0,4,5,2,K)});
 }
 const AU = {ctx:null, sfxOn:true, musOn:true, last:{}};
 try{ const a = JSON.parse(localStorage.getItem('babel-audio') || '{}'); if(a.sfx === false) AU.sfxOn = false; if(a.mus === false) AU.musOn = false; }catch(e){}
@@ -616,91 +835,7 @@ const GLY = {F:['111','100','110','100','100'], 0:['111','101','101','101','111'
 function ptext(P, str, x, y, c){ [...str].forEach((ch, n) => (GLY[ch] || []).forEach((row, r) => [...row].forEach((v, q) => { if(v === '1') P.dot(x + n * 4 + q, y + r, c); }))); }
 
 function makeTextures(s){
-  for(const f of [0, 1, 2]){
-    const p = f / 2, j = [0, 1, -1][f];
-    art(s, 'watcher' + f, 24, 20, P => {
-      P.ell(11.5, 3, 4, 1.3, C.halo);
-      P.sym(23, () => wing(P, 7, 10, 0, 2 + 15 * p, 8, 14, 2, 8 + 2 * p, C.wing, C.wingD, 3));
-      P.ell(11.5, 11, 5, 3, C.yel); P.circ(11.5, 11, 1.5, C.blue); P.dot(11, 11, C.eye);
-      P.ln(11, 14, 11, 18, C.wingD); P.ln(12, 14, 12, 18, C.wingD);
-    });
-    art(s, 'guard' + f, 28, 28, P => {
-      P.ell(13.5, 2.5, 4, 1.4, C.halo);
-      P.sym(27, () => { wing(P, 10, 12, 1, 2 + 22 * p, 10, 19, 3, 11 + 3 * p, C.wing, C.wingD, 3); P.ln(11, 11, 10, 22, C.steel); P.ln(10, 22, 13, 24, C.steel); P.ln(12, 13, 12, 21, C.steelD); P.ln(12, 24, 11, 27, C.steel); });
-      P.circ(13.5, 7, 3, C.skin); P.ln(11, 5, 16, 5, C.steel);
-      P.ell(8, 17, 4, 5.5, C.steel); P.ln(8, 12, 8, 22, C.steelD); P.ln(4, 17, 12, 17, C.steelD);
-      P.ln(21, 1, 21, 26, C.wood); P.path([[19, 5], [21, 0], [23, 5]], C.blade);
-    });
-    art(s, 'herald' + f, 28, 24, P => {
-      P.ell(13.5, 2.5, 4, 1.4, C.halo);
-      P.sym(27, () => { wing(P, 10, 11, 1, 1 + 20 * p, 10, 17, 3, 9 + 3 * p, C.wing, C.wingD, 3); P.ln(12, 11, 9, 21, C.pink); P.curve(9, 21, 11, 23, 13, 21, C.pink); P.ln(12, 13, 11, 20, C.pinkD); });
-      P.circ(13.5, 7, 3, C.skin);
-      P.ln(15, 11, 18, 8, C.skin); P.ln(16, 8, 25, 4 + j, C.gold); P.ell(25.5, 4 + j, 1.2, 2.8, C.gold);
-    });
-    art(s, 'throne' + f, 35, 35, P => {
-      const c = 17;
-      P.circ(c, c, 16, C.gold); P.circ(c, c, 13, C.goldD); P.ell(c, c, 16, 6, C.goldD);
-      P.circ(c, c, 7, C.gold); P.circ(c, c, 2.5, C.yel);
-      for(let k = 0; k < 8; k++){
-        const a = k * Math.PI / 4;
-        P.ln(c + Math.cos(a) * 3, c + Math.sin(a) * 3, c + Math.cos(a) * 12, c + Math.sin(a) * 12, C.goldD);
-        const b = a + Math.PI / 8, ex = c + Math.cos(b) * 14.5, ey = c + Math.sin(b) * 14.5;
-        if(f === 1) P.ln(ex - Math.sin(b) * 1.5, ey + Math.cos(b) * 1.5, ex + Math.sin(b) * 1.5, ey - Math.cos(b) * 1.5, C.eye);
-        else { P.circ(ex, ey, 1.5, C.eye); P.dot(ex + (f === 2 ? Math.round(Math.cos(b + 1.6)) : 0), ey + (f === 2 ? Math.round(Math.sin(b + 1.6)) : 0), C.blue); }
-      }
-    });
-    art(s, 'virtue' + f, 26, 28, P => {
-      for(let k = 0; k < 8; k++){ const an = k * Math.PI / 4 + f * .26; P.dot(12.5 + Math.cos(an) * 12, 13 + Math.sin(an) * 12, C.virtL); }
-      P.ell(12.5, 2.5, 4, 1.3, C.halo);
-      P.sym(25, () => { wing(P, 9, 11, 1, 2 + 20 * p, 9, 17, 3, 9 + 3 * p, C.wing, C.wingD, 3); P.ln(11, 11, 8, 24, C.virt); P.curve(8, 24, 10, 26, 12, 25, C.virt); P.ln(11, 13, 10, 23, C.virtD); P.ln(10, 13, 8, 16, C.skin); });
-      P.circ(12.5, 7, 3, C.skin); P.circ(12.5, 16, 2, C.virtL);
-    });
-    art(s, 'arch' + f, 52, 48, P => {
-      P.ell(25.5, 2.5, 6, 2, C.halo);
-      P.sym(51, () => {
-        wing(P, 17, 15, 1, 40 * p, 18, 27, 6 - 3 * p, 11 + 6 * p, C.wing, C.wingD, 5);
-        wing(P, 18, 17, 7, 7 + 27 * p, 19, 25, 9 - p, 14 + 6 * p, C.wingD, C.wingD, 3);
-        P.ln(23, 13, 19, 15, C.steel); P.curve(19, 15, 15, 16, 16, 21, C.steel);
-        P.ln(21, 15, 21, 24, C.steel); P.curve(21, 24, 23, 27, 25, 27, C.steel);
-        P.ln(23, 17, 23, 23, C.steelD);
-        P.ln(16, 21, 14, 29, C.steel); P.dot(14, 30, C.skin);
-        P.ln(21, 27, 16, 45, C.robe); P.curve(16, 45, 20, 47, 25, 46, C.robe);
-        P.ln(22, 29, 19, 44, C.robeD); P.ln(24, 30, 23, 45, C.robeD);
-        P.ln(23, 10, 24, 12, C.skin);
-      });
-      P.circ(25.5, 8.5, 4, C.skin); P.ln(23, 5, 28, 5, C.yel);
-      P.ln(41, 1, 41, 30, C.blade); P.ln(42, 3, 42, 30, C.bladeD);
-      P.ln(37, 31, 46, 31, C.gold); P.ln(41, 32, 41, 36, C.goldD); P.dot(41, 37, C.gold);
-    });
-    art(s, 'worker' + f, 9, 11, P => {
-      P.circ(4, 2, 1.5, C.skin); P.ln(3, 0, 5, 0, C.sand);
-      P.ln(4, 4, 4, 7, C.sand); P.ln(4, 7, 2, 10, C.sand); P.ln(4, 7, 6, 10, C.sand);
-      if(f === 2){ P.ln(4, 5, 2, 3, C.sand); P.ln(4, 5, 7, 3, C.sand); }
-      else { const hy = f ? 6 : 3; P.ln(4, 5, 7, hy, C.sand); P.ln(7, hy, 8, f ? 8 : 1, '#b0b0b0'); }
-    });
-    art(s, 'flag' + f, 22, 18, P => {
-      P.ln(0, 0, 0, 17, '#dddddd');
-      const w = [0, 1, -1][f];
-      P.curve(1, 1, 8, -1 + w, 14, 2, '#ff5a4a'); P.curve(14, 2, 18, 4 - w, 21, 2 + w, '#ff5a4a');
-      P.ln(21, 2 + w, 19, 6, '#ff5a4a');
-      P.curve(1, 8, 8, 6 + w, 14, 9, '#ff5a4a'); P.curve(14, 9, 17, 10 - w, 19, 6, '#ff5a4a');
-      P.curve(2, 4, 9, 2 + w, 15, 5, '#a82a22');
-    });
-  }
-  art(s, 'archer', 9, 12, P => { P.circ(3, 2, 1.5, C.skin); P.ln(2, 0, 4, 0, C.leaf); P.ln(3, 4, 3, 8, C.leaf); P.ln(3, 8, 1, 11, C.leaf); P.ln(3, 8, 5, 11, C.leaf); P.ln(3, 5, 6, 4, C.leaf); P.curve(6, 0, 8, 4, 6, 9, C.wood); P.ln(6, 0, 6, 9, '#ffffff'); });
-  art(s, 'roofguard', 9, 12, P => { P.circ(3, 2, 1.5, C.skin); P.ln(2, 0, 4, 0, C.halo); P.ln(3, 4, 3, 8, '#ffffff'); P.ln(3, 8, 1, 11, '#ffffff'); P.ln(3, 8, 5, 11, '#ffffff'); P.ln(3, 5, 6, 4, '#ffffff'); P.curve(6, 0, 8, 4, 6, 9, C.halo); P.ln(6, 0, 6, 9, '#ffffff'); });
-  art(s, 'netter', 11, 12, P => { P.circ(3, 2, 1.5, C.skin); P.ln(3, 4, 3, 8, '#c8e88a'); P.ln(3, 8, 1, 11, '#c8e88a'); P.ln(3, 8, 5, 11, '#c8e88a'); P.ln(3, 5, 6, 4, '#c8e88a'); P.circ(8, 4, 2.5, '#ffffff'); P.ln(6, 4, 10, 4, '#bbbbbb'); P.ln(8, 2, 8, 6, '#bbbbbb'); });
-  art(s, 'ballista', 11, 10, P => { P.ln(1, 2, 5, 5, C.wood); P.ln(9, 2, 5, 5, C.wood); P.ln(1, 2, 9, 2, '#ffffff'); P.ln(5, 1, 5, 9, C.wood); P.ln(5, 0, 5, 4, '#ffffff'); P.ln(2, 9, 8, 9, C.woodD); });
-  art(s, 'cannon', 11, 9, P => { P.path([[1, 6], [8, 1], [10, 3], [3, 8]], '#b0b0b0', true); P.ln(9, 1, 10, 2, '#ffffff'); P.circ(4, 6, 2, C.wood); P.ln(1, 8, 8, 8, C.woodD); });
-  art(s, 'inquisitor', 9, 13, P => { P.circ(4, 2, 1.8, '#c9a0ff'); P.ln(4, 4, 1, 12, '#c9a0ff'); P.ln(4, 4, 7, 12, '#c9a0ff'); P.ln(1, 12, 7, 12, '#c9a0ff'); P.ln(4, 6, 4, 11, '#8a6ac8'); P.ln(6, 6, 8, 7, C.skin); P.rect(7, 7, 2, 3, C.yel); });
-  art(s, 'spire', 7, 18, P => { P.circ(3, 2, 2, '#ffffff'); P.ln(3, 4, 3, 17, '#8fb0ff'); for(let y = 5; y < 15; y += 3) P.ln(1, y, 5, y + 1, '#9fe0ff'); P.ln(0, 17, 6, 17, '#8fb0ff'); });
-  art(s, 'arrow', 9, 5, P => { P.ln(0, 2, 8, 2, '#ffffff'); P.ln(6, 0, 8, 2, '#ffffff'); P.ln(6, 4, 8, 2, '#ffffff'); P.ln(0, 0, 2, 2, '#bbbbbb'); P.ln(0, 4, 2, 2, '#bbbbbb'); });
-  art(s, 'bolt', 13, 5, P => { P.ln(0, 2, 12, 2, '#ffffff'); P.ln(0, 1, 9, 1, '#ffffff'); P.ln(9, 0, 12, 2, '#ffffff'); P.ln(9, 4, 12, 2, '#ffffff'); });
-  art(s, 'net', 7, 7, P => { P.circ(3, 3, 3, '#ffffff'); P.ln(0, 3, 6, 3, '#bbbbbb'); P.ln(3, 0, 3, 6, '#bbbbbb'); P.ln(1, 1, 5, 5, '#bbbbbb'); });
-  art(s, 'ball', 4, 4, P => { P.fill(1, 0, 2, 4, '#dddddd'); P.fill(0, 1, 4, 2, '#dddddd'); });
-  art(s, 'holy', 5, 5, P => { P.ln(2, 0, 2, 4, C.yel); P.ln(0, 2, 4, 2, C.yel); P.dot(2, 2, '#ffffff'); });
-  art(s, 'spark', 1, 1, P => P.dot(0, 0, '#ffffff'));
-  art(s, 'feather', 7, 3, P => { P.curve(0, 2, 3, 0, 6, 0, '#ffffff'); P.ln(2, 1, 2, 2, '#bbbbbb'); P.ln(4, 1, 4, 2, '#bbbbbb'); });
+  makeFigures(s);
   art(s, 'hut', 18, 13, P => { P.ell(8.5, 6, 8, 5, C.sand, Math.PI, Math.PI * 2); P.ln(1, 6, 1, 12, C.sand); P.ln(16, 6, 16, 12, C.sand); P.ln(1, 6, 16, 6, C.sandD); P.ell(8.5, 10, 2, 3, C.sand, Math.PI, Math.PI * 2); P.ln(6, 10, 6, 12, C.sand); P.ln(11, 10, 11, 12, C.sand); });
   art(s, 'palm', 17, 24, P => { P.curve(8, 23, 6, 14, 9, 6, C.wood); P.curve(10, 23, 8, 14, 10, 6, C.wood); for(let y = 9; y < 23; y += 3) P.ln(7 + (y < 14 ? 1 : 0), y, 9 + (y < 14 ? 1 : 0), y, C.woodD); P.curve(9, 6, 4, 3, 0, 8, C.leaf); P.curve(9, 6, 5, 6, 2, 11, C.leafD); P.curve(9, 6, 6, 0, 1, 1, C.leaf); P.curve(9, 6, 12, 0, 16, 2, C.leaf); P.curve(9, 6, 13, 4, 16, 9, C.leaf); P.curve(9, 6, 12, 7, 14, 12, C.leafD); });
   const K = '!#1f130c', D = '!#3d2616', M = '!#5f3c22', Lc = '!#835532', F = '!#a97245', FF = '!#b98353', BGc = '!#ddb787', HL = '!#f1dcb6', HL2 = '!#e7c99c';
@@ -897,8 +1032,8 @@ class Field extends Phaser.Scene {
     this.trails = this.add.graphics().setDepth(6);
     this.bars = this.add.graphics().setDepth(8);
     this.fx = this.add.graphics().setDepth(9);
-    this.roof = this.add.image(TX - 14, G, 'roofguard').setOrigin(.5, 1).setDepth(4);
-    this.flag = this.add.image(TX + 4, G, 'flag0').setOrigin(0, 1).setDepth(1);
+    this.roof = this.add.image(TX - 14, G, 'roofguard').setScale(FIG).setOrigin(.5, 1).setDepth(4);
+    this.flag = this.add.image(TX + 4, G, 'flag0').setScale(FIG).setOrigin(0, 1).setDepth(1);
     this.wkS = [];
     this.drawTower();
     this.input.on('pointerdown', p => this.onClick(p.worldX, p.worldY));
@@ -946,7 +1081,12 @@ class Field extends Phaser.Scene {
     this.towerImg.setTexture(key).setOrigin(cx / Wd, 1).setPosition(TX, G);
     if(old.startsWith('tower')) this.textures.remove(old);
     this.defs.removeAll(true);
-    S.floors.forEach((f, i) => f.def.forEach((k, s) => { const [x] = slotPos(i, s); this.defs.add(this.add.image(Math.round(x), floorY(i) + 21, k).setOrigin(.5, 1).setAlpha(f.dead ? .3 : 1)); }));
+    this.crew = S.floors.map((f,i) => f.def.map((k,j)=>{
+      const [x]=slotPos(i,j);
+      const spr=this.add.image(Math.round(x),floorY(i)+21,k).setOrigin(.5,1).setScale(FIG).setFlipX(x<TX).setAlpha(f.dead?.3:1);
+      this.defs.add(spr);
+      return spr;
+    }));
     R.cd = {};
   }
   onClick(x, y){
@@ -977,8 +1117,9 @@ class Field extends Phaser.Scene {
     const d = ANG[type], cam = this.cameras.main, n = S.wave;
     let hp = d.hp * (wave ? 1 + .14 * (n - 1) : 1 + .04 * Math.max(0, nF() - 3));
     if(type === 'arch') hp = d.hp * (1 + .3 * (n / 5 - 1));
-    const x = 16 + Math.random() * (GW - 32), spr = this.add.image(x, cam.scrollY - 24, type + '0').setDepth(5);
+    const x = 16 + Math.random() * (GW - 32), spr = this.add.image(x, cam.scrollY - 24, type + '0').setScale(FIG).setDepth(5);
     const a = {type, d, spr, hp, max:hp, wave, ph:Math.random() * 6, alive:true, side:x < TX ? -1 : 1, tf:-1, shield:!!d.shield, slow:0, silence:0, noDash:false, dashing:false, startDist:0, healT:2, boltT:6, enraged:false, flash:false, v:d.spd};
+    if(type==='herald')spr.setFlipX(x>TX);
     this.retarget(a);
     R.angels.push(a);
     if(type === 'arch'){ R.wave.boss = a; log('An Archangel descends!'); play('thunder'); }
@@ -989,7 +1130,7 @@ class Field extends Phaser.Scene {
     if(kind === 'netter'){ a.slow = 3; if(a.type === 'herald'){ a.noDash = true; a.dashing = false; } }
     if(kind === 'inquisitor' && a.type === 'virtue') a.silence = 4;
     a.hp -= dmg; play('hit');
-    a.flash = true; a.spr.setTintFill(0xffffff); this.time.delayedCall(60, () => { a.flash = false; });
+    a.flash = true; a.spr.setTint(0xffb983).setAlpha(.82); this.time.delayedCall(60, () => { a.flash = false; });
     if(a.hp <= 0) this.kill(a, false);
   }
   kill(a, ascend){
@@ -1013,7 +1154,12 @@ class Field extends Phaser.Scene {
     if(s.big) this.cameras.main.shake(60, .003);
     this.applyHit(a, s.dmg, s.kind);
   }
-  fire(k, ox, oy, t, dmg){
+  fire(k, ox, oy, t, dmg, actor){
+    if(actor){
+      const idle=actor===this.roof?'roofguard':k;
+      actor.setFlipX(t.spr.x<ox).setTexture(idle+'Fire');
+      this.time.delayedCall(150,()=>{if(actor.active)actor.setTexture(idle)});
+    }
     const dd = DEF[k], big = k === 'ballista' || k === 'cannon';
     const mf = this.add.image(ox, oy, 'spark').setDepth(9).setScale(big ? 5 : 3);
     this.tweens.add({targets:mf, scale:0, alpha:0, duration:90, onComplete:() => mf.destroy()});
@@ -1124,21 +1270,21 @@ class Field extends Phaser.Scene {
       a.boltT -= dt;
       if(a.boltT <= 0){ a.boltT = a.enraged ? 3.5 : 6; this.strike(a); }
     }
-    const fr = Math.floor(time / (a.type === 'arch' ? 170 : a.dashing ? 60 : 110) + a.ph * 3), fm = fr % 16;
-    a.spr.setTexture(a.type + (a.type === 'throne' ? (fm === 0 ? 1 : fm >= 8 && fm < 11 ? 2 : 0) : [0, 1, 2, 1][fr % 4]));
+    const fr = Math.floor(time / (a.type === 'arch' ? 102 : a.dashing ? 35 : 68) + a.ph * 3), fm = fr % 16;
+    a.spr.setTexture(a.type + (a.type === 'throne' ? (fm === 0 ? 1 : fm >= 8 && fm < 11 ? 2 : 0) : [0, 1, 2, 3, 4, 3, 2, 1][fr % 8]));
     if(a.type === 'throne') a.spr.rotation += dt * 1.2;
-    if(!a.flash){ a.spr.clearTint(); a.spr.setAlpha(a.silence > 0 ? .45 : a.slow > 0 ? .65 : 1); if(a.enraged) a.spr.setScale(1 + .06 * Math.sin(time / 90)); }
+    if(!a.flash){ a.spr.clearTint(); a.spr.setAlpha(a.silence > 0 ? .45 : a.slow > 0 ? .65 : 1); if(a.enraged) a.spr.setScale(FIG * (1 + .06 * Math.sin(time / 90))); }
     if(a.tf >= 0){
       this.dash(a.spr.x, a.spr.y, tx, ty, a.type === 'arch' || a.dashing ? 0xff5a4a : 0xffffff, a.type === 'arch' ? .35 : .2);
       if(a.type !== 'arch'){ const e = TX + a.side * fw(a.tf) / 2; this.ind.fillStyle(0xff5a4a, .8).fillTriangle(e + a.side * 6, ty - 3, e + a.side * 6, ty + 3, e + a.side, ty); }
     }
-    if(a.shield) this.bars.lineStyle(1, 0xffffff, .7).strokeCircle(a.spr.x, a.spr.y, a.spr.width / 2 + 3);
-    if(a.max >= 30 && a.type !== 'arch'){ const w = 14, y = a.spr.y - a.spr.height / 2 - 4; this.bars.fillStyle(0x444444).fillRect(a.spr.x - w / 2, y, w, 2).fillStyle(0xff5a4a).fillRect(a.spr.x - w / 2, y, w * Math.max(0, a.hp / a.max), 2); }
+    if(a.shield) this.bars.lineStyle(1, 0xffffff, .7).strokeCircle(a.spr.x, a.spr.y, a.spr.displayWidth / 2 + 3);
+    if(a.max >= 30 && a.type !== 'arch'){ const w = 14, y = a.spr.y - a.spr.displayHeight / 2 - 4; this.bars.fillStyle(0x444444).fillRect(a.spr.x - w / 2, y, w, 2).fillStyle(0xff5a4a).fillRect(a.spr.x - w / 2, y, w * Math.max(0, a.hp / a.max), 2); }
     if(a.dashing && !a.noDash) this.trails.lineStyle(1, 0xffffff, .4).lineBetween(a.spr.x, a.spr.y, a.spr.x - dx / dist * 16, a.spr.y - dy / dist * 16);
   }
   workers(dt, time){
     const n = Math.min(S.workers, S.b.masons), lx = TX + 66;
-    while(this.wkS.length < n) this.wkS.push({spr:this.add.image(lx, G, 'worker0').setOrigin(.5, 1).setDepth(4), y:G, tf:-1, sparkT:0});
+    while(this.wkS.length < n) this.wkS.push({spr:this.add.image(lx, G, 'worker0').setScale(FIG).setFlipX(true).setOrigin(.5, 1).setDepth(4), y:G, tf:-1, sparkT:0});
     while(this.wkS.length > n) this.wkS.pop().spr.destroy();
     this.wkS.forEach((w, idx) => {
       const taken = this.wkS.filter(o => o !== w).map(o => o.tf);
@@ -1156,7 +1302,7 @@ class Field extends Phaser.Scene {
         w.sparkT -= dt;
         if(w.sparkT <= 0){ w.sparkT = .35; this.burst(lx - 8 - idx * 4, w.y - 8, 2, 8); play('tap'); }
       }
-      w.spr.setPosition(lx - idx * 4 - (working ? 4 : 0), w.y).setTexture('worker' + (working ? Math.floor(time / 150) % 2 : Math.abs(dy) > 1 ? 2 : 0));
+      w.spr.setPosition(lx - idx * 4 - (working ? 4 : 0), w.y).setTexture('worker' + (working ? Math.floor(time / 150) % 2 : Math.abs(dy) > 1 ? 2 + Math.floor(time / 115) % 2 : 0));
     });
   }
   update(time, delta){
@@ -1180,14 +1326,14 @@ class Field extends Phaser.Scene {
         if(R.cd[key] > 0) return;
         const dd = DEF[k], [ox, oy] = slotPos(i, s), t = this.pickTarget(k, f.tgt, ox, oy, dd.range);
         if(!t){ R.cd[key] = 120; return; }
-        R.cd[key] = dd.rate; this.fire(k, ox, oy, t, dd.dmg * dmgMult(i, k));
+        R.cd[key] = dd.rate; this.fire(k, ox, oy, t, dd.dmg * dmgMult(i, k), this.crew[i]?.[s]);
       });
     });
     const tf = S.floors[nF() - 1], ry = floorY(nF() - 1) + (tf.dead ? 10 : -3);
     this.roof.setPosition(TX - 14, ry);
-    this.flag.setPosition(TX + 2, ry).setTexture('flag' + [0, 1, 2, 1][Math.floor(time / 180) % 4]).setVisible(!tf.dead);
+    this.flag.setPosition(TX + 2, ry).setTexture('flag' + Math.floor(time / 150) % 4).setVisible(!tf.dead);
     R.rcd -= delta;
-    if(R.rcd <= 0){ const t = this.pickTarget('archer', 'nearest', TX - 14, ry - 8, 130); if(t){ R.rcd = 800; this.fire('archer', TX - 14, ry - 8, t, 3); } else R.rcd = 150; }
+    if(R.rcd <= 0){ const t = this.pickTarget('archer', 'nearest', TX - 14, ry - 8, 130); if(t){ R.rcd = 800; this.fire('archer', TX - 14, ry - 8, t, 3, this.roof); } else R.rcd = 150; }
     for(const s of R.shots){
       if(!s.tgt.alive){ s.spr.destroy(); s.dead = true; continue; }
       const dx = s.tgt.spr.x - s.spr.x, dy = s.tgt.spr.y - s.spr.y, d = Math.hypot(dx, dy) || 1, st = s.spd * dt, nx = dx / d, ny = dy / d;
