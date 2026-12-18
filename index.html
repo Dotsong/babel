@@ -12,7 +12,7 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .field,.town{border:1px solid var(--ink);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0}
 #gwrap{position:relative;flex:1;min-height:260px}
 #game{position:absolute;inset:0}
-#game canvas{image-rendering:pixelated;background:var(--bg) url("./eclipse.png") center top / cover no-repeat}
+#game canvas{touch-action:none;image-rendering:pixelated;background:var(--bg) url("./eclipse.png") center top / cover no-repeat}
 #hudT{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:400 13px/1.4 Silkscreen,monospace;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 3px var(--bg)}
 #hudT .u{border-bottom:3px double var(--ink);padding-bottom:2px}
 #boss{position:absolute;top:24px;left:8px;right:8px;pointer-events:none;font-size:11px;background:rgba(221,183,135,.88);padding:3px 4px;border:1px solid var(--ink)}
@@ -131,6 +131,11 @@ button.big.alt{border-style:dashed}
 .slot.empty{border-style:dashed}
 .slot.empty b{font:400 24px/1 Silkscreen,monospace}
 .slot.on{outline:2px solid var(--ink);outline-offset:2px}
+.slot[data-slot]{touch-action:none;cursor:grab}
+.slot.lifted{opacity:.35}
+.slot.drop,.chip.drop{outline:2px solid var(--ink);outline-offset:2px;background:var(--ink);color:var(--bg)}
+.slot.nodrop,.chip.nodrop{opacity:.4}
+.slot.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;cursor:grabbing;background:var(--bg);color:var(--ink);border:2px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
 .pick{border:1px dashed var(--ink);padding:8px;margin-top:8px}
 .units{display:grid;gap:6px}
 .unit{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:6px 8px;font-size:12px;min-height:56px;border:1px solid var(--ink)}
@@ -346,11 +351,11 @@ function cardFloor(c){
   if(f.lvl < 3 && !f.dead){ const u = FUP[f.lvl + 1]; h += costBtn('fup', `${u.name}: ${u.slots} slots, +${u.bonus * 100}%`, {gold:u.cost}, `data-i="${i}"`); }
   h += '</div>';
   if(f.dead && f.rb > 0) h += `<p class="note2">Masons have rebuilt ${Math.round(f.rb / 12 * 100)}%.</p>`;
-  h += `<h4>Defenders <span>${f.def.length}/${slots(i)}${f.dead ? ' · idle while ruined' : ''}</span></h4><div class="slots">`;
+  h += `<h4>Defenders <span>${f.def.length}/${slots(i)}${f.dead ? ' · idle while ruined' : ''}</span></h4>${f.def.length && !f.dead ? '<p class="note2">Drag a defender onto another slot, or onto a floor tab above, to move it.</p>' : ''}<div class="slots">`;
   for(let k = 0; k < slots(i); k++){
     const u = f.def[k];
     h += u ? `<button type="button" class="slot${c.slot === k ? ' on' : ''}" data-slot="${k}" aria-pressed="${c.slot === k}"><canvas data-icon="${u}" width="28" height="32" aria-hidden="true"></canvas><span>${DEF[u].name}${f.spec && DEF[u].spec === f.spec ? ' +40%' : ''}</span></button>`
-           : `<button type="button" class="slot empty${c.rec ? ' on' : ''}" data-recruit="1"${f.dead ? ' disabled' : ''} aria-pressed="${!!c.rec}"><b>+</b><span>Recruit</span></button>`;
+           : `<button type="button" class="slot empty${c.rec ? ' on' : ''}" data-recruit="1" data-k="${k}"${f.dead ? ' disabled' : ''} aria-pressed="${!!c.rec}"><b>+</b><span>Recruit</span></button>`;
   }
   h += '</div>';
   if(c.rec && !f.dead){
@@ -423,6 +428,23 @@ function moveDef(i, k, target){
   else { if(!dst.def[m]) return; const o = dst.def[m]; dst.def[m] = u; src.def[k] = o; log(`${DEF[u].name} swapped with a ${DEF[o].name.toLowerCase()} on floor ${j + 1}.`); }
   play('mount');
 }
+function placeDef(i, k, j, m){
+  const src = S.floors[i], dst = S.floors[j];
+  if(!src || !dst || dst.dead || !src.def[k]) return false;
+  const u = src.def[k];
+  if(m != null && m < dst.def.length){
+    if(i === j && m === k) return false;
+    const o = dst.def[m]; dst.def[m] = u; src.def[k] = o;
+    log(i === j ? `${DEF[u].name} swapped places with a ${DEF[o].name.toLowerCase()}.` : `${DEF[u].name} swapped with a ${DEF[o].name.toLowerCase()} on floor ${j + 1}.`);
+  } else if(i === j){
+    if(k === src.def.length - 1) return false;
+    src.def.splice(k, 1); src.def.push(u);
+  } else {
+    if(dst.def.length >= slots(j)) return false;
+    src.def.splice(k, 1); dst.def.push(u); log(`${DEF[u].name} moved to floor ${j + 1}.`);
+  }
+  play('mount'); return true;
+}
 function act(a, d){
   const i = +d.i;
   switch(a){
@@ -454,6 +476,53 @@ $('#town').addEventListener('click', e => {
   act(b.dataset.act, b.dataset);
 });
 $('#ascend').addEventListener('click', () => act('ascend', {}));
+// Drag defender tiles between slots, or onto a floor tab to send them to that floor.
+(() => {
+  let D = null, block = false;
+  const card = $('#card');
+  const targetAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && (el.closest('#card .slot') || el.closest('#card .fchips .chip')); };
+  const clear = () => card.querySelectorAll('.drop,.nodrop').forEach(e => e.classList.remove('drop', 'nodrop'));
+  const resolve = t => {
+    if(!t || !R.card || R.card.t !== 'floor') return null;
+    const i = R.card.i;
+    if(t.classList.contains('chip')){ const j = +t.dataset.open.split(':')[1]; const g = S.floors[j]; return {j, m:null, ok:j !== i && !g.dead && g.def.length < slots(j)}; }
+    const m = t.dataset.slot != null ? +t.dataset.slot : +t.dataset.k;
+    if(isNaN(m)) return null;
+    return {j:i, m, ok:m !== D.k && !(t.dataset.k != null && D.k === S.floors[i].def.length - 1)};
+  };
+  card.addEventListener('pointerdown', e => {
+    const sl = e.target.closest('.slot[data-slot]');
+    if(!sl || e.button > 0 || !R.card || R.card.t !== 'floor' || S.floors[R.card.i].dead) return;
+    D = {k:+sl.dataset.slot, el:sl, x:e.clientX, y:e.clientY, id:e.pointerId, on:false, ghost:null, t:null};
+  });
+  window.addEventListener('pointermove', e => {
+    if(!D || e.pointerId !== D.id) return;
+    if(!D.on){
+      if(Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6) return;
+      D.on = true; block = true;
+      const r = D.el.getBoundingClientRect(), g = D.el.cloneNode(true);
+      const src = D.el.querySelector('canvas'), dc = g.querySelector('canvas'); if(src && dc) dc.getContext('2d').drawImage(src, 0, 0);
+      g.className = 'slot ghost'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+      D.dx = e.clientX - r.left; D.dy = e.clientY - r.top;
+      $('#town').appendChild(g); D.ghost = g; D.el.classList.add('lifted'); play('click');
+    }
+    e.preventDefault();
+    D.ghost.style.transform = `translate(${e.clientX - D.dx}px,${e.clientY - D.dy}px)`;
+    const t = targetAt(e.clientX, e.clientY); clear(); D.t = null;
+    const r = t && t !== D.el ? resolve(t) : null;
+    if(r){ t.classList.add(r.ok ? 'drop' : 'nodrop'); if(r.ok) D.t = r; }
+  }, {passive:false});
+  const end = e => {
+    if(!D || e.pointerId !== D.id) return;
+    const d = D; D = null; clear();
+    if(!d.on) return;
+    d.ghost.remove(); d.el.classList.remove('lifted');
+    setTimeout(() => block = false, 0);
+    if(d.t && placeDef(R.card.i, d.k, d.t.j, d.t.m)){ R.card.slot = null; R.card.rec = false; changed(true); }
+  };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  card.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);
+})();
 $('#wave').addEventListener('click', () => {
   if(R.wave.active || !SC) return;
   const c = waveComp(S.wave), q = [];
@@ -1400,7 +1469,10 @@ class Field extends Phaser.Scene {
     this.flag = this.add.image(TX + 4, G, 'flag0').setScale(FIG).setOrigin(0, 1).setDepth(1);
     this.wkS = [];
     this.drawTower();
-    this.input.on('pointerdown', p => this.onClick(p.worldX, p.worldY));
+    this.input.on('pointerdown', p => this.onDown(p));
+    this.input.on('pointermove', p => this.onDrag(p));
+    this.input.on('pointerup', p => this.onUp(p));
+    this.input.on('pointerupoutside', p => this.onUp(p));
   }
   layout(){ [this.sky, this.hsun, this.ridges, this.horizon, this.gf, this.gl].forEach(o => o.x = TX); this.deco.forEach(([img, o]) => img.x = TX + o); this.drawTower(); }
   drawTower(){
@@ -1444,7 +1516,7 @@ class Field extends Phaser.Scene {
     const old = this.towerImg.texture.key;
     this.towerImg.setTexture(key).setOrigin(cx / Wd, 1).setPosition(TX, G);
     if(old.startsWith('tower')) this.textures.remove(old);
-    this.defs.removeAll(true);
+    this.defs.removeAll(true); R.drag = null;
     this.crew = S.floors.map((f,i) => f.def.map((k,j)=>{
       const [x]=slotPos(i,j);
       const spr=this.add.image(Math.round(x),floorY(i)+21,k).setOrigin(.5,1).setScale(FIG).setFlipX(x<TX).setAlpha(f.dead?.3:1);
@@ -1453,11 +1525,47 @@ class Field extends Phaser.Scene {
     }));
     R.cd = {};
   }
-  onClick(x, y){
+  onDown(p){
+    const x = p.worldX, y = p.worldY;
     let best = null, bd = 16;
     for(const a of R.angels){ if(!a.alive) continue; const d = Math.hypot(a.spr.x - x, a.spr.y - y) - (a.type === 'arch' ? 12 : 0); if(d < bd){ bd = d; best = a; } }
     if(best){ this.applyHit(best, 3 + S.wave * .5, 'click'); this.burst(x, y, 4, 14); return; }
-    if(y < G && y > G - nF() * FH && Math.abs(x - TX) < 72){ play('click'); selectFloor(Math.min(nF() - 1, Math.floor((G - y) / FH))); }
+    // Pick up a defender standing in a window.
+    for(let i = 0; i < nF(); i++){
+      if(S.floors[i].dead) continue;
+      const row = this.crew[i] || [];
+      for(let k = 0; k < row.length; k++){ const s = row[k]; if(Math.abs(s.x - x) < 8 && y > s.y - 20 && y < s.y + 2){ R.drag = {i, k, spr:s, sx:s.x, sy:s.y, px:x, py:y, on:false, hov:null}; return; } }
+    }
+    if(y < G && y > G - nF() * FH && Math.abs(x - TX) < 72){ R.press = {x, y}; }
+  }
+  slotAt(x, y){
+    const j = Math.floor((G - y) / FH);
+    if(j < 0 || j >= nF() || S.floors[j].dead) return null;
+    const w = fw(j), n = slots(j), x0 = TX - w / 2;
+    if(x < x0 - 10 || x > x0 + w + 10) return null;
+    return {j, m:Math.max(0, Math.min(n - 1, Math.floor((x - x0) / (w / n))))};
+  }
+  onDrag(p){
+    const d = R.drag; if(!d || !p.isDown) return;
+    const x = p.worldX, y = p.worldY;
+    if(!d.on && Math.hypot(x - d.px, y - d.py) < 4) return;
+    if(!d.on){ d.on = true; d.spr.setAlpha(.85); this.defs.bringToTop(d.spr); play('click'); }
+    d.spr.setPosition(Math.round(x), Math.round(y + 9));
+    d.hov = this.slotAt(x, y);
+  }
+  onUp(p){
+    if(R.press){ const pr = R.press; R.press = null; if(Math.hypot(p.worldX - pr.x, p.worldY - pr.y) < 6){ play('click'); selectFloor(Math.min(nF() - 1, Math.floor((G - pr.y) / FH))); } return; }
+    const d = R.drag; if(!d) return; R.drag = null;
+    if(!d.on){ play('click'); selectFloor(d.i); if(R.card) { R.card.slot = d.k; renderCard(); refresh(); } return; }
+    const t = d.hov;
+    if(t && placeDef(d.i, d.k, t.j, t.m)){ changed(true); return; }
+    this.tweens.add({targets:d.spr, x:d.sx, y:d.sy, alpha:1, duration:160, ease:'Quad.easeOut'});
+  }
+  dropHint(){
+    const d = R.drag; if(!d || !d.on || !d.hov) return;
+    const {j, m} = d.hov, w = fw(j), n = slots(j), [sx] = slotPos(j, m), dst = S.floors[j];
+    const ok = (j === d.i) ? (m !== d.k) : (m < dst.def.length || dst.def.length < n);
+    this.ind.lineStyle(1, ok ? 0xffffff : 0xff5a4a, .95).strokeRect(Math.round(sx - 7), floorY(j) + 4, 14, 19);
   }
   burst(x, y, n, sp, fe){
     for(let i = 0; i < n; i++){
@@ -1687,6 +1795,7 @@ class Field extends Phaser.Scene {
     S.floors.forEach((f, i) => {
       if(f.dead) return;
       f.def.forEach((k, s) => {
+        if(R.drag && R.drag.on && R.drag.i === i && R.drag.k === s) return;
         const key = i + ':' + s; R.cd[key] = (R.cd[key] || 0) - delta;
         if(R.cd[key] > 0) return;
         const dd = DEF[k], [ox, oy] = slotPos(i, s), t = this.pickTarget(k, f.tgt, ox, oy, dd.range);
@@ -1716,6 +1825,7 @@ class Field extends Phaser.Scene {
       else { const r = f.hp / maxHP(i); this.bars.fillStyle(r > .5 ? 0xffffff : r > .25 ? 0xffd84a : 0xff5a4a).fillRect(x0, y, bw * Math.max(0, r), 1); }
       if(R.sel === i) this.ind.lineStyle(1, 0xffffff, .9).strokeRect(TX - w / 2 - 2, floorY(i) - 1, w + 4, FH + 2);
     });
+    this.dropHint();
     R.bolts = R.bolts.filter(b => (b.life -= dt) > 0);
     R.bolts.forEach(b => { this.fx.lineStyle(b.w, b.col, Math.min(1, b.life * 5)); this.fx.beginPath(); this.fx.moveTo(b.pts[0][0], b.pts[0][1]); b.pts.slice(1).forEach(p => this.fx.lineTo(p[0], p[1])); this.fx.strokePath(); });
     R.beams = R.beams.filter(b => (b.life -= dt) > 0);
@@ -1747,7 +1857,7 @@ Object.assign(GAP, {net:.1, cannon:.1, holy:.1, zap:.1, heal:.3, tap:.25, shield
 
 function start(data){
   S = loadState(data); normalize();
-  R = {card:null, wave:{active:false, queue:[], t:0, boss:null}, ready:0, angels:[], shots:[], bolts:[], beams:[], cd:{}, trickle:1, rcd:0, log:[], t:0, sel:-1, tk:0};
+  R = {card:null, wave:{active:false, queue:[], t:0, boss:null}, ready:0, angels:[], shots:[], bolts:[], beams:[], cd:{}, drag:null, press:null, trickle:1, rcd:0, log:[], t:0, sel:-1, tk:0};
   log('The tower rises, and heaven takes notice.');
   renderAll();
   setInterval(refresh, 150);
