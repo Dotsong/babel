@@ -1,5 +1,5 @@
 <title>Babel prototype</title>
-<meta name="claude:search" content="A playable pixel-art tower defense game built in Phaser. Angels descend endlessly on the Tower of Babel on the left; on the right the player builds a town, recruits archers, netters, ballistae, cannons, inquisitors and storm spires, upgrades and specialises floors, hires masons, and calls Judgment waves with Archangel bosses. Everything is drawn in sixteen blacks and browns on a tan background, as pixel line drawing over a line-drawn sunset, mountains, forests and city skyline. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
+<meta name="claude:search" content="A playable pixel-art tower defense game built in Phaser. Angels descend endlessly on the Tower of Babel on the left; on the right the player builds a town, recruits archers, netters, ballistae, cannons, inquisitors and storm spires, upgrades and specialises floors, hires masons, and calls Judgment waves with Archangel bosses. Everything is drawn in a palette of blacks, browns, sepias and umbers on a tan background, as pixel line drawing over a line-drawn sunset, mountains, forests and city skyline. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 #preview{margin:0;font-size:11px}
 .town{overflow:auto;--bg:#1f130c;--ink:#e7c99c;background:var(--bg);color:var(--ink);border-color:var(--ink)}
-.town .k-gold{background:#f1dcb6}.town .k-aether{background:#a97245}
+.town .k-gold{background:#cc9866}.town .k-aether{background:#a69a7e}
 .top{display:flex;gap:4px;flex:none}
 .top .res{flex:1}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -34,7 +34,7 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .aud{display:flex;gap:4px}
 .aud button{font-size:11px;padding:2px 6px;white-space:nowrap}
 .sw{display:inline-block;width:7px;height:7px;margin-right:4px}
-.k-gold{background:#3d2616}.k-aether{background:#96623b}.k-city{background:var(--bg);outline:1px solid var(--ink);outline-offset:-1px}
+.k-gold{background:#5a2c16}.k-aether{background:#433b2a}.k-city{background:var(--bg);outline:1px solid var(--ink);outline-offset:-1px}
 .menus{display:grid;gap:4px;flex:none}
 details{border:1px solid var(--ink)}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:3px 8px;font:400 12px/1.5 Silkscreen,monospace}
@@ -126,8 +126,25 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
 const $ = s => document.querySelector(s);
 const PAL = ['#0d0806','#1f130c','#2e1c11','#3d2616','#4e311c','#5f3c22','#714829','#835532','#96623b','#a97245','#b98353','#c69462','#d2a573','#ddb787','#e7c99c','#f1dcb6'];
 const INK = {};
-function ink(c){ if(c[0] === '!') return c.slice(1); if(INK[c]) return INK[c]; let h = c.slice(1); if(h.length === 3) h = [...h].map(x => x + x).join(''); const n = parseInt(h, 16), L = (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return INK[c] = PAL[Math.max(0, Math.min(13, Math.round((1 - Math.pow(L, .8)) * 13)))]; }
-const flip = c => { const i = PAL.indexOf(c); return i < 0 ? c : PAL[Math.max(0, 14 - i)]; };
+const RAMP = {
+  n:['#040302','#0a0705','#17100c','#1f130c','#2e1c11','#3d2616','#4e311c','#5f3c22','#714829','#835532','#96623b','#a97245','#b98353','#c69462','#d2a573'],
+  s:['#1e0e07','#3b1c0e','#5a2c16','#7a3f20','#94532c','#a86a3c','#bd8250','#cc9866','#d6aa78'],
+  u:['#14120c','#2b261b','#433b2a','#5b523d','#746a52','#8d8268','#a69a7e','#bbad8c','#ccb88f']
+};
+function ink(c){
+  if(c[0] === '!') return c.slice(1);
+  if(INK[c]) return INK[c];
+  let h = c.slice(1); if(h.length === 3) h = [...h].map(x => x + x).join('');
+  const n = parseInt(h, 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = .299 * r + .587 * g + .114 * b, sat = mx ? (mx - mn) / mx : 0;
+  if(L < .03) return INK[c] = PAL[13];
+  let hue = 0;
+  if(mx !== mn){ hue = mx === r ? ((g - b) / (mx - mn) + 6) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; hue *= 60; }
+  const R = RAMP[sat < .2 ? 'n' : hue < 55 || hue > 320 ? 's' : 'u'];
+  return INK[c] = R[Math.max(0, Math.min(R.length - 1, Math.round((1 - Math.pow(L, .8)) * (R.length - 1))))];
+}
+const FLIP = {'#ddb787':'#1f130c', '#e7c99c':'#0a0705', '#f1dcb6':'#040302'};
+for(const R of Object.values(RAMP)) R.forEach((c, i) => { if(!FLIP[c]) FLIP[c] = R[R.length - 1 - i]; });
+const flip = c => FLIP[c] || c;
 const inkN = n => parseInt(ink('#' + (n >>> 0).toString(16).padStart(6, '0')).slice(1), 16);
 let GW = 240, TX = 120;
 const G = 380, FH = 24;
