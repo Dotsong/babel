@@ -23,7 +23,8 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .stats b{font-weight:600}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 #preview{margin:0;font-size:11px}
-.town{overflow:auto}
+.town{overflow:auto;--bg:#1f130c;--ink:#e7c99c;background:var(--bg);color:var(--ink);border-color:var(--ink)}
+.town .k-gold{background:#f1dcb6}.town .k-aether{background:#a97245}
 .top{display:flex;gap:4px;flex:none}
 .top .res{flex:1}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -126,6 +127,7 @@ const $ = s => document.querySelector(s);
 const PAL = ['#0d0806','#1f130c','#2e1c11','#3d2616','#4e311c','#5f3c22','#714829','#835532','#96623b','#a97245','#b98353','#c69462','#d2a573','#ddb787','#e7c99c','#f1dcb6'];
 const INK = {};
 function ink(c){ if(c[0] === '!') return c.slice(1); if(INK[c]) return INK[c]; let h = c.slice(1); if(h.length === 3) h = [...h].map(x => x + x).join(''); const n = parseInt(h, 16), L = (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return INK[c] = PAL[Math.max(0, Math.min(13, Math.round((1 - Math.pow(L, .8)) * 13)))]; }
+const flip = c => { const i = PAL.indexOf(c); return i < 0 ? c : PAL[Math.max(0, 14 - i)]; };
 const inkN = n => parseInt(ink('#' + (n >>> 0).toString(16).padStart(6, '0')).slice(1), 16);
 let GW = 240, TX = 120;
 const G = 380, FH = 24;
@@ -248,7 +250,7 @@ function renderTower(){
   let h = canAscend() ? `<button type="button" id="ascend" data-act="ascend" ${gc(c)}>Ascend to floor ${n + 1}: ${costTxt(c)}</button>` : `<button type="button" id="ascend" disabled>Survive Judgment ${S.wave} to ascend</button>`;
   h += `<p class="hint2">Tap a floor here or on the tower to manage it.</p>`;
   for(let i = n - 1; i >= 0; i--){
-    const f = S.floors[i], sel = R.sel === i, sp = f.spec ? `<span><i class="spec" style="background:${ink(SPECS[f.spec].col)}"></i>${SPECS[f.spec].name}</span>` : '';
+    const f = S.floors[i], sel = R.sel === i, sp = f.spec ? `<span><i class="spec" style="background:${flip(ink(SPECS[f.spec].col))}"></i>${SPECS[f.spec].name}</span>` : '';
     h += `<div class="fl${sel ? ' sel' : ''}" id="fl${i}"><div class="fh" data-act="sel" data-i="${i}" role="button" tabindex="0" aria-expanded="${sel}"><span class="fn">Floor ${i + 1}</span><span class="hp"><i id="hp${i}"></i></span><span id="hpt${i}"></span><span>${FUP[f.lvl].name}</span>${sp}<span>${f.def.length}/${slots(i)} · ${TGT[f.tgt]}</span></div>`;
     if(sel){
       h += '<div class="fb"><div class="row">';
@@ -279,7 +281,7 @@ function renderPreview(){
 }
 function renderGuide(s){
   $('#guide').innerHTML = Object.entries(ANG).map(([k, d]) => `<div class="gd"><canvas data-k="${k}" width="52" height="48" aria-hidden="true"></canvas><div><b>${d.name}</b><p>${d.info}</p></div></div>`).join('');
-  document.querySelectorAll('#guide canvas').forEach(cv => { try{ const img = s.textures.get(cv.dataset.k + '0').getSourceImage(), ctx = cv.getContext('2d'); ctx.drawImage(img, Math.floor((52 - img.width) / 2), Math.floor((48 - img.height) / 2)); }catch(e){} });
+  document.querySelectorAll('#guide canvas').forEach(cv => { try{ const img = s.textures.get(cv.dataset.k + '0').getSourceImage(), ctx = cv.getContext('2d'); ctx.drawImage(img, Math.floor((52 - img.width) / 2), Math.floor((48 - img.height) / 2)); const d = ctx.getImageData(0, 0, 52, 48), px = d.data; for(let i = 0; i < px.length; i += 4){ if(!px[i + 3]) continue; const h = '#' + [px[i], px[i + 1], px[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''), f = flip(h); if(f !== h){ const n = parseInt(f.slice(1), 16); px[i] = n >> 16; px[i + 1] = n >> 8 & 255; px[i + 2] = n & 255; } } ctx.putImageData(d, 0, 0); }catch(e){} });
 }
 function refresh(){
   $('#r-gold').textContent = Math.floor(S.gold); $('#r-aether').textContent = S.aether; $('#r-city').textContent = cityLvl();
@@ -372,11 +374,11 @@ $('#reset').addEventListener('click', e => {
   } else { t.dataset.sure = 1; t.textContent = 'Tap again to wipe progress'; setTimeout(() => { delete t.dataset.sure; t.textContent = 'Start over'; }, 3000); }
 });
 
-function pen(ctx){
-  const P = {mx:null};
-  const dot = (x, y, c) => { ctx.fillStyle = ink(c); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
+function pen(ctx, inv){
+  const P = {mx:null}, col = c => inv ? flip(ink(c)) : ink(c);
+  const dot = (x, y, c) => { ctx.fillStyle = col(c); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
   P.dot = (x, y, c) => { dot(x, y, c); if(P.mx !== null) dot(P.mx - x, y, c); };
-  P.fill = (x, y, w, h, c) => { ctx.fillStyle = ink(c); ctx.fillRect(x, y, w, h); if(P.mx !== null) ctx.fillRect(P.mx - x - w + 1, y, w, h); };
+  P.fill = (x, y, w, h, c) => { ctx.fillStyle = col(c); ctx.fillRect(x, y, w, h); if(P.mx !== null) ctx.fillRect(P.mx - x - w + 1, y, w, h); };
   P.ln = (x0, y0, x1, y1, c) => {
     x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
@@ -741,8 +743,8 @@ const LOTS = (() => {
 function drawTown(){
   if(!S) return;
   const t = R ? R.t : 0, W = '#ffffff', faint = '#8a7a6a';
-  tc.fillStyle = PAL[13]; tc.fillRect(0, 0, 240, 200);
-  const P = pen(tc);
+  tc.fillStyle = PAL[1]; tc.fillRect(0, 0, 240, 200);
+  const P = pen(tc, true);
   const palm = (x, y, s) => { for(let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5 + .3; P.ln(x, y, x + Math.cos(a) * s, y + Math.sin(a) * s, C.leaf); } P.dot(x, y, C.wood); };
   // outside: fields to the north, palms on the flanks, the Euphrates to the south
   for(let x = 4; x < 236; x += 20) for(let k = 0; k < 3; k++) P.ln(x, 1 + k * 2, x + 14, 1 + k * 2, C.leafD);
