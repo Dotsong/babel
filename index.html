@@ -1,5 +1,5 @@
 <title>Babel prototype</title>
-<meta name="claude:search" content="A playable pixel-art tower defense game built in Phaser. Angels descend endlessly on the Tower of Babel on the left; on the right the player builds a town, recruits archers, netters, ballistae, cannons, inquisitors and storm spires, upgrades and specialises floors, hires masons, and calls Judgment waves with Archangel bosses. Everything is drawn in a palette of blacks, browns, sepias and umbers on a tan background, as pixel line drawing over a line-drawn sunset, mountains, forests and city skyline. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
+<meta name="claude:search" content="A playable pixel-art tower defense game built in Phaser. Angels descend endlessly on the Tower of Babel on the left; on the right the player builds a town, recruits archers, netters, ballistae, cannons, inquisitors and storm spires, upgrades and specialises floors, hires masons, and calls Judgment waves with Archangel bosses. Everything is drawn in a palette of blacks, browns, sepias and umbers on a tan background, as pixel line drawing under an eclipse and engraved clouds, over hatched mountains, cypresses, temples and an aqueduct. Synthesised sound effects and a looping synthwave music track with a Middle Eastern scale. Similar to idle and incremental tower defense games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -13,7 +13,8 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 #gwrap{position:relative;flex:1;min-height:260px}
 #game{position:absolute;inset:0}
 #game canvas{image-rendering:pixelated}
-#hudT{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:400 12px/1.2 Silkscreen,monospace;text-shadow:0 0 3px var(--bg)}
+#hudT{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:400 13px/1.4 Silkscreen,monospace;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 3px var(--bg)}
+#hudT .u{border-bottom:3px double var(--ink);padding-bottom:2px}
 #boss{position:absolute;top:24px;left:8px;right:8px;pointer-events:none;font-size:11px;background:rgba(221,183,135,.88);padding:3px 4px;border:1px solid var(--ink)}
 #boss[hidden]{display:none}
 #boss .bt{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
@@ -37,9 +38,9 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .k-gold{background:#5a2c16}.k-aether{background:#433b2a}.k-city{background:var(--bg);outline:1px solid var(--ink);outline-offset:-1px}
 .menus{display:grid;gap:4px;flex:none}
 details{border:1px solid var(--ink)}
-summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:3px 8px;font:400 12px/1.5 Silkscreen,monospace}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:5px 10px;font:400 12px/1.5 Silkscreen,monospace;letter-spacing:.14em;text-transform:uppercase}
 summary .n{flex:none}
-summary .x{flex:1;text-align:right;font:400 11px/1.2 'Pixelify Sans',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+summary .x{flex:1;text-align:right;letter-spacing:0;text-transform:none;font:400 11px/1.2 'Pixelify Sans',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 summary::-webkit-details-marker{display:none}
 summary::after{content:'+'}
 details[open] summary::after{content:'-'}
@@ -95,7 +96,7 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
   <section class="field" aria-label="Battlefield">
     <div id="gwrap">
       <div id="game"></div>
-      <div id="hudT"><span id="hudL">Babel · Judgment 1</span><span id="hudR">0 fallen</span></div>
+      <div id="hudT"><span id="hudL"><span class="u">Babel</span> · Judgment 1</span><span id="hudR">0 fallen</span></div>
       <div id="boss" hidden><div class="bt"><span>Archangel</span><span id="bossT"></span></div><div class="bb"><i id="bossF"></i></div></div>
     </div>
     <div class="stats"><span>Floors <b id="standing">3/3</b></span><span>Defenders <b id="dcount">2/5</b></span><span>Workers <b id="wk">0</b></span></div>
@@ -306,7 +307,7 @@ function refresh(){
   S.floors.forEach((f, i) => { const el = $('#hp' + i), tx = $('#hpt' + i); if(!el) return; const m = maxHP(i); el.style.width = (f.dead ? 0 : Math.max(0, f.hp / m) * 100) + '%'; tx.textContent = f.dead ? 'Ruined' : Math.ceil(Math.max(0, f.hp)) + '/' + m; });
   const al = alive().length;
   $('#standing').textContent = al + '/' + nF(); $('#dcount').textContent = deployed() + '/' + cap(); $('#wk').textContent = Math.min(S.workers, S.b.masons);
-  $('#hudL').textContent = 'Babel · Judgment ' + S.wave; $('#hudR').textContent = Math.floor(S.fallen) + ' fallen';
+  $('#hudL').innerHTML = '<span class="u">Babel</span> · Judgment ' + S.wave; $('#hudR').textContent = Math.floor(S.fallen) + ' fallen';
   const wb = $('#wave');
   if(R.wave.active){ const left = R.wave.queue.length + R.angels.filter(a => a.wave && a.alive).length; wb.disabled = true; wb.textContent = `Judgment ${S.wave}: ${left} left`; }
   else { wb.disabled = false; wb.textContent = `Call Judgment ${S.wave}`; }
@@ -698,42 +699,77 @@ function makeTextures(s){
   art(s, 'feather', 7, 3, P => { P.curve(0, 2, 3, 0, 6, 0, '#ffffff'); P.ln(2, 1, 2, 2, '#bbbbbb'); P.ln(4, 1, 4, 2, '#bbbbbb'); });
   art(s, 'hut', 18, 13, P => { P.ell(8.5, 6, 8, 5, C.sand, Math.PI, Math.PI * 2); P.ln(1, 6, 1, 12, C.sand); P.ln(16, 6, 16, 12, C.sand); P.ln(1, 6, 16, 6, C.sandD); P.ell(8.5, 10, 2, 3, C.sand, Math.PI, Math.PI * 2); P.ln(6, 10, 6, 12, C.sand); P.ln(11, 10, 11, 12, C.sand); });
   art(s, 'palm', 17, 24, P => { P.curve(8, 23, 6, 14, 9, 6, C.wood); P.curve(10, 23, 8, 14, 10, 6, C.wood); for(let y = 9; y < 23; y += 3) P.ln(7 + (y < 14 ? 1 : 0), y, 9 + (y < 14 ? 1 : 0), y, C.woodD); P.curve(9, 6, 4, 3, 0, 8, C.leaf); P.curve(9, 6, 5, 6, 2, 11, C.leafD); P.curve(9, 6, 6, 0, 1, 1, C.leaf); P.curve(9, 6, 12, 0, 16, 2, C.leaf); P.curve(9, 6, 13, 4, 16, 9, C.leaf); P.curve(9, 6, 12, 7, 14, 12, C.leafD); });
-  art(s, 'cloud', 60, 6, P => { P.ln(6, 0, 40, 0, '#c96a95'); P.ln(0, 2, 54, 2, '#ff9a6a'); P.ln(14, 4, 59, 4, '#c96a95'); });
-  art(s, 'cloud2', 44, 4, P => { P.ln(0, 0, 30, 0, '#ff9a6a'); P.ln(10, 2, 43, 2, '#a85a8a'); });
-  // sky: stars, sun with cloud bands
+  const K = '!#1f130c', D = '!#3d2616', M = '!#5f3c22', Lc = '!#835532', F = '!#a97245', FF = '!#b98353', BGc = '!#ddb787', HL = '!#f1dcb6', HL2 = '!#e7c99c';
+  const disc = (x, y, r, c) => { for(let yy = -r; yy <= r; yy++) for(let xx = -r; xx <= r; xx++) if(xx * xx + yy * yy <= r * r) P0.dot(x + xx, y + yy, c); };
+  let P0;
+  const cypress = (P, x, h, base) => {
+    const top = base - h;
+    const Lp = [], Rp = [];
+    for(let y = top; y <= base - 3; y++){ const t = (y - top) / (h - 3), hw = 2.8 * Math.pow(Math.sin(Math.PI * Math.min(1, t * .95 + .05)), .7); P.ln(x - hw, y, x + hw, y, BGc); Lp.push([x - hw, y]); Rp.push([x + hw, y]); }
+    P.path(Lp, D); P.path(Rp, D);
+    for(let y = top + 4; y < base - 4; y += 3) P.ln(x + 1, y, x + 2, y + 1, Lc);
+    P.ln(x, base - 3, x, base, D);
+  };
+  art(s, 'cypress', 9, 26, P => cypress(P, 4, 25, 25));
   art(s, 'sky', 480, 400, P => {
-    let sd = 11; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    for(let k = 0; k < 140; k++){ const y = r() * 220, x = r() * 480; P.dot(x, y, y < 120 ? '!#f1dcb6' : '!#e7c99c'); }
-    const cx = 270, cy = 250;
-    const band = y => [228, 236, 246, 258, 272].some(b => y >= b && y < b + 3);
-    for(const [rr, col] of [[64, '!#c69462'], [56, '!#e7c99c'], [48, '!#f1dcb6'], [38, '!#e7c99c'], [26, '!#f1dcb6']]){
-      const n = Math.ceil(rr * 7);
-      for(let k = 0; k < n; k++){ const a = k / n * Math.PI * 2, x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr); if(y < 300 && !band(y)) P.dot(x, y, col); }
-    }
-    for(let y = cy - 20; y < 300; y += 4) if(!band(y)){ const hw = Math.sqrt(Math.max(0, 26 * 26 - (y - cy) * (y - cy))); if(hw > 2) P.ln(cx - hw + 2, y, cx + hw - 2, y, '!#f1dcb6'); }
-    [[60, 230, 230, '#c96a95'], [240, 238, 420, '#ff9a6a'], [160, 252, 320, '#a85a8a'], [210, 264, 400, '#c96a95'], [80, 276, 280, '#7a4a8a'], [140, 160, 240, '#7a4a8a'], [270, 172, 356, '#a85a8a'], [180, 120, 270, '#5a3a7a'], [0, 196, 90, '#a85a8a'], [380, 210, 480, '#c96a95'], [330, 110, 470, '#7a4a8a'], [10, 140, 70, '#5a3a7a']].forEach(([x0, y, x1, c]) => P.ln(x0, y, x1, y, c));
-  });
-  // far ridges
-  art(s, 'ridges', 480, 150, P => {
-    let sd = 5; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    const ridge = (base, amp, col, hatch, step) => {
-      let y = base; const pts = [];
-      for(let x = 0; x <= 480; x += step){ y = Math.max(base - amp, Math.min(base + 6, y + (r() - .5) * amp * .7)); pts.push([x, Math.round(y)]); }
-      P.path(pts, col);
-      pts.forEach(([x, y], k) => { if(k % 2 === 0) for(let yy = y + 4; yy < 150; yy += hatch) P.dot(x + (yy % 4), yy, col); });
+    P0 = P;
+    const cx = 240, cy = 62;
+    for(const [rr, col] of [[44, FF], [70, F], [104, FF]]) P.circ(cx, cy, rr, col);
+    for(const [rr, a] of [[70, 2.6], [70, .5], [104, 2.2], [104, 1.0], [44, 3.6], [104, 4.0]]){ const x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr); disc(x, y, 2, BGc); P.circ(x, y, 2, Lc); }
+    for(let k = 0; k < 32; k++){ const a = k * Math.PI / 16, long = k % 8 === 0 ? 48 : k % 4 === 0 ? 34 : k % 2 ? 23 : 28; P.ln(cx + Math.cos(a) * 19, cy + Math.sin(a) * 19, cx + Math.cos(a) * long, cy + Math.sin(a) * long, k % 8 === 0 ? M : k % 2 ? FF : Lc); }
+    for(let k = 0; k < 48; k++){ const a = k * Math.PI / 24; P.dot(cx + Math.cos(a) * 26, cy + Math.sin(a) * 26, Lc); }
+    disc(cx, cy, 18, BGc); P.circ(cx, cy, 18, HL); P.circ(cx, cy, 17, HL2); disc(cx, cy, 15, K); P.circ(cx, cy, 16, D);
+    for(const [x, y, sz] of [[96, 120, 2], [168, 196, 1], [330, 150, 2], [380, 240, 1], [120, 250, 1], [300, 96, 1], [410, 112, 1], [70, 206, 1], [200, 160, 1], [262, 210, 1]]){ P.ln(x - sz - 1, y, x + sz + 1, y, M); P.ln(x, y - sz - 1, x, y + sz + 1, M); }
+    const cloud = (x0, y0, w, h) => {
+      const n = Math.max(3, Math.round(w / 24)), bs = [];
+      for(let k = 0; k < n; k++){ const t = (k + .5) / n, rr = (w / n) * (.62 + .25 * Math.sin(t * Math.PI)); bs.push([x0 + t * w, y0 + h * .62 - rr * .55 - Math.sin(t * Math.PI) * h * .25, rr]); }
+      for(let k = 1; k < n - 1; k++){ const t = (k + .5) / n, rr = (w / n) * (.7 + .35 * Math.sin(t * Math.PI)); bs.push([x0 + t * w + (k % 2 ? 4 : -4), y0 + h * .2 - Math.sin(t * Math.PI) * h * .45, rr]); }
+      const ex = x0 + w / 2, ey = y0 + h * .72, erx = w / 2, ery = h * .28;
+      const ins = (x, y) => y <= ey + ery * .55 && (bs.some(([bx, by, rr]) => (x - bx) ** 2 + (y - by) ** 2 <= rr * rr) || (x - ex) ** 2 / erx ** 2 + (y - ey) ** 2 / ery ** 2 <= 1);
+      for(let y = Math.floor(y0 - h); y <= Math.ceil(y0 + h + 4); y++) for(let x = Math.floor(x0 - 12); x <= Math.ceil(x0 + w + 12); x++){
+        if(!ins(x, y)) continue;
+        if(!ins(x - 1, y) || !ins(x + 1, y) || !ins(x, y - 1) || !ins(x, y + 1)) P.dot(x, y, D);
+        else { P.dot(x, y, BGc); if(y > ey && y % 2 === 0 && (x + y) % 5) P.dot(x, y, FF); }
+      }
+      bs.forEach(([bx, by, rr]) => { P.ell(bx + rr * .15, by + rr * .2, rr * .55, rr * .45, Lc, Math.PI * 1.1, Math.PI * 1.9); P.ell(bx + rr * .3, by + rr * .32, rr * .25, rr * .2, M, Math.PI * .9, Math.PI * 2.1); });
     };
-    ridge(60, 40, '#5a3a7a', 6, 6);
-    ridge(95, 34, '#8a4a7a', 5, 5);
+    cloud(40, 74, 130, 46); cloud(316, 62, 140, 50); cloud(-10, 168, 80, 28); cloud(414, 180, 74, 26); cloud(150, 150, 50, 18);
   });
-  // horizon: pines and a city skyline, sitting on the ground line
+  art(s, 'hsun', 160, 64, P => {
+    P0 = P;
+    for(const [rr, col, st] of [[58, FF, 7], [46, HL2, 5], [36, FF, 4]]) for(let a = Math.PI; a <= Math.PI * 2; a += st / rr) P.dot(80 + Math.cos(a) * rr, 63 + Math.sin(a) * rr, col);
+    for(let k = 0; k < 13; k++){ const a = Math.PI + k * Math.PI / 12; P.ln(80 + Math.cos(a) * 25, 63 + Math.sin(a) * 25, 80 + Math.cos(a) * 30, 63 + Math.sin(a) * 30, HL2); }
+    for(let y = 41; y <= 63; y++){ const hw = Math.sqrt(Math.max(0, 22 * 22 - (63 - y) ** 2)); P.ln(80 - hw, y, 80 + hw, y, HL); }
+    P.ell(80, 63, 22, 22, HL2, Math.PI, Math.PI * 2);
+  });
+  art(s, 'ridges', 480, 150, P => {
+    P0 = P;
+    let sd = 5; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const peak = (px, base, h, w, line, hatch) => {
+      const top = base - h, Lp = [], Rp = [];
+      for(let y = top; y <= base; y += 3){ const t = (y - top) / h, e = Math.pow(t, .8); Lp.push([px - w * e - (r() - .5) * 6 * t, y]); Rp.push([px + w * e + (r() - .5) * 6 * t, y]); }
+      for(let k = 0; k < Lp.length - 1; k++) for(let y = Lp[k][1]; y < Lp[k + 1][1]; y++){ const t = (y - Lp[k][1]) / 3; P.ln(Lp[k][0] + (Lp[k + 1][0] - Lp[k][0]) * t, y, Rp[k][0] + (Rp[k + 1][0] - Rp[k][0]) * t, y, BGc); }
+      P.path(Lp, line); P.path(Rp, line);
+      P.path([[px, top], [px + w * .25, top + h * .35], [px + w * .12, top + h * .6], [px + w * .35, top + h * .9]], hatch);
+      for(let k = 2; k < Rp.length; k++){ const [x, y] = Rp[k], len = 2 + (y - top) * .18; P.ln(x - 1, y, x - 1 - len, y + len * .45, hatch); }
+      for(let k = 3; k < Lp.length; k += 3){ const [x, y] = Lp[k]; P.ln(x + 2, y, x + 4, y + 2, hatch); }
+    };
+    for(let px = -10; px < 500; px += 26 + r() * 18){ const near = Math.abs(px - 240) < 40; peak(px, 149, near ? 30 + r() * 10 : 40 + r() * 50, 26 + r() * 20, Lc, FF); }
+    for(let px = 14; px < 490; px += 30 + r() * 20){ if(Math.abs(px - 240) < 46) continue; peak(px, 149, 18 + r() * 26, 24 + r() * 16, M, F); }
+  });
   art(s, 'horizon', 480, 70, P => {
-    let sd = 23; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    const pine = (x, h, col) => { const b = 69; for(let k = 0; k < 3; k++){ const ty = b - h + k * h / 4, w = 3 + k * 2.5; P.path([[x - w, ty + h / 3], [x, ty], [x + w, ty + h / 3]], col); } P.ln(x, b - h / 4, x, b, C.woodD); };
-    const city = (x0, x1) => { for(let x = x0; x < x1;){ const w = 6 + Math.floor(r() * 8), h = 10 + Math.floor(r() * 26); P.path([[x, 69], [x, 69 - h], [x + w, 69 - h], [x + w, 69]], '#4a3a6a'); for(let wy = 69 - h + 3; wy < 66; wy += 4) for(let wx = x + 2; wx < x + w - 1; wx += 3) if(r() < .35) P.dot(wx, wy, r() < .5 ? C.yel : '#ff9a4a'); if(r() < .3) P.ln(x + w / 2, 69 - h, x + w / 2, 69 - h - 5, '#4a3a6a'); x += w + 1; } };
-    city(4, 64); city(126, 172); city(306, 352); city(414, 476);
-    for(let k = 0; k < 9; k++) pine(68 + k * 6.5 + r() * 2, 18 + r() * 22, k % 2 ? '#3f7a52' : '#2f5a42');
-    for(let k = 0; k < 9; k++) pine(356 + k * 6.5 + r() * 2, 18 + r() * 22, k % 2 ? '#3f7a52' : '#2f5a42');
-    for(let k = 0; k < 4; k++){ pine(176 + k * 5, 14 + r() * 10, '#3f7a52'); pine(286 + k * 5, 14 + r() * 10, '#2f5a42'); }
+    P0 = P;
+    const b = 69;
+    const aqueduct = (x0, x1) => { P.fill(x0, 51, x1 - x0, 19, BGc); P.ln(x0, 51, x1, 51, D); P.ln(x0, 54, x1, 54, M); for(let x = x0; x < x1; x += 10){ P.ln(x, 54, x, b, D); P.ell(x + 5, 61, 5, 5, D, Math.PI, Math.PI * 2); } P.ln(x1, 54, x1, b, D); };
+    const hill = (x, w, h) => { for(let y = b - h; y <= b; y++){ const hw = w * Math.sqrt(Math.max(0, 1 - ((b - y) / h) ** 2)); P.ln(x - hw, y, x + hw, y, BGc); } P.ell(x, b, w, h, Lc, Math.PI, Math.PI * 2); for(let k = 0; k < 6; k++){ const a = Math.PI * 1.55 + k * .07, hx = x + Math.cos(a) * w, hy = b + Math.sin(a) * h; P.ln(hx - 1, hy + 2, hx - 4, hy + 4, FF); } };
+    const temple = (x, y) => { P.fill(x - 9, y - 14, 19, 15, BGc); P.ln(x - 9, y, x + 9, y, D); P.ln(x - 8, y - 1, x + 8, y - 1, D); for(const c of [-6, -2, 2, 6]) P.ln(x + c, y - 2, x + c, y - 8, D); P.ln(x - 8, y - 9, x + 8, y - 9, D); P.path([[x - 9, y - 10], [x, y - 14], [x + 9, y - 10]], D); P.ln(x - 9, y - 10, x + 9, y - 10, D); };
+    const house = (x, w, h) => { P.fill(x, b - h, w, h, BGc); P.rect(x, b - h, w, h + 1, D); P.ln(x + 2, b - 3, x + 2, b, D); P.ln(x + 3, b - 3, x + 3, b, D); if(w > 8) P.rect(x + w - 5, b - h + 3, 3, 3, M); };
+    const tree = (x, r) => { const y = b - r - 4; for(let yy = -r; yy <= r; yy++){ const hw = Math.sqrt(r * r - yy * yy); P.ln(x - hw, y + yy, x + hw, y + yy, BGc); } P.circ(x, y, r, D); P.ln(x + 1, y + 1, x + r - 2, y + 1, Lc); P.ln(x, y + r, x, b, D); };
+    aqueduct(0, 130); aqueduct(352, 480);
+    hill(62, 34, 18); temple(62, 51); hill(420, 38, 20); temple(424, 49);
+    house(150, 10, 10); house(162, 7, 14); house(170, 9, 8); house(302, 9, 9); house(313, 7, 13); house(322, 11, 8);
+    tree(120, 4); tree(132, 3); tree(350, 4); tree(363, 3); tree(96, 3);
+    for(const [x, h] of [[12, 30], [21, 22], [30, 26], [104, 28], [112, 36], [140, 26], [147, 20], [182, 22], [296, 24], [336, 34], [344, 26], [384, 22], [392, 30], [400, 38], [458, 28], [470, 34]]) cypress(P, x, h, b);
   });
 }
 
@@ -833,12 +869,13 @@ class Field extends Phaser.Scene {
     SC = this;
     makeTextures(this); renderGuide(this);
     this.sky = this.add.image(TX, 0, 'sky').setOrigin(.5, 0).setScrollFactor(0).setDepth(-20);
-    this.clouds = [[20, 'cloud', 6], [140, 'cloud2', 4], [60, 'cloud2', 9], [190, 'cloud', 5]].map(([y, k, v], i) => this.add.image(Math.random() * GW, y, k).setOrigin(0).setScrollFactor(0).setDepth(-19).setAlpha(.8).setData('v', v));
+    this.clouds = [];
+    this.hsun = this.add.image(TX, G - 44, 'hsun').setOrigin(.5, 1).setScrollFactor(1, .35).setDepth(-16);
     this.ridges = this.add.image(TX, G - 40, 'ridges').setOrigin(.5, 1).setScrollFactor(1, .35).setDepth(-15);
     this.horizon = this.add.image(TX, G, 'horizon').setOrigin(.5, 1).setDepth(-10);
-    this.gf = this.add.rectangle(TX, G + 60, 1000, 120, 0xd2a573).setDepth(-5);
+    this.gf = this.add.rectangle(TX, G + 60, 1000, 120, 0xddb787).setDepth(-5);
     this.gl = this.add.rectangle(TX, G + .5, 1000, 1, 0x1f130c).setDepth(-5);
-    this.deco = [[-44, 'hut'], [-60, 'palm'], [48, 'hut'], [64, 'palm'], [-104, 'hut'], [108, 'hut']].map(([o, k]) => [this.add.image(TX + o, G, k).setOrigin(.5, 1).setDepth(-4), o]);
+    this.deco = [[-46, 'hut'], [-62, 'cypress'], [-68, 'cypress'], [50, 'hut'], [66, 'cypress'], [-104, 'hut'], [108, 'hut']].map(([o, k]) => [this.add.image(TX + o, G, k).setOrigin(.5, 1).setDepth(-4), o]);
     this.towerImg = this.add.image(TX, G, 'spark').setOrigin(.5, 1).setDepth(1);
     this.defs = this.add.container(0, 0).setDepth(2);
     this.ind = this.add.graphics().setDepth(3);
@@ -851,7 +888,7 @@ class Field extends Phaser.Scene {
     this.drawTower();
     this.input.on('pointerdown', p => this.onClick(p.worldX, p.worldY));
   }
-  layout(){ [this.sky, this.ridges, this.horizon, this.gf, this.gl].forEach(o => o.x = TX); this.deco.forEach(([img, o]) => img.x = TX + o); this.drawTower(); }
+  layout(){ [this.sky, this.hsun, this.ridges, this.horizon, this.gf, this.gl].forEach(o => o.x = TX); this.deco.forEach(([img, o]) => img.x = TX + o); this.drawTower(); }
   drawTower(){
     const n = nF(), H = n * FH + 30, Wd = 180, cx = 90, key = 'tower' + (++R.tk);
     const tex = this.textures.createCanvas(key, Wd, H), P = pen(tex.getContext());
