@@ -81,10 +81,10 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
 #log{margin:0;padding-left:16px;font-size:11px}
 #log li{margin-bottom:2px}
 .note{font-size:11px;margin:6px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#townView{display:block;width:100%;height:auto;aspect-ratio:240/200;image-rendering:pixelated;cursor:pointer}
+#townView{display:block;width:100%;height:auto;aspect-ratio:320/110;image-rendering:pixelated;cursor:pointer}
 .tvw{position:relative;flex:none}
 #mapBtn{position:absolute;top:6px;right:6px;font-size:11px;min-height:22px;padding:2px 8px}
-#tvCap{position:absolute;left:8px;bottom:6px;margin:0;font:400 11px/1.2 Silkscreen,monospace;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+#tvCap{position:absolute;left:8px;top:8px;margin:0;font:400 11px/1.2 Silkscreen,monospace;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
 .flash{outline:1px solid var(--ink);outline-offset:2px}
 #enter{position:fixed;inset:0;z-index:10;background:rgba(221,183,135,.95);display:grid;place-items:center;text-align:center;cursor:pointer;padding:16px}
 #enter[hidden]{display:none}
@@ -120,7 +120,7 @@ select{font:12px 'Pixelify Sans',monospace;background:var(--bg);color:var(--ink)
       <details name="menu" id="guideMenu"><summary><span class="n">Field guide</span><span class="x">Know your enemy</span></summary><div class="panel" id="guide"></div></details>
       <details name="menu" id="logMenu"><summary><span class="n">Chronicle</span><span class="x" id="logN"></span></summary><div class="panel"><ol id="log"></ol><p class="note">Progress saves automatically in this browser. <button id="reset" type="button">Start over</button></p></div></details>
     </div>
-    <div class="tvw"><canvas id="townView" width="480" height="400" role="img" aria-label="Bird's-eye view of the shrine and the Lower City growing around it"></canvas><button id="mapBtn" type="button" aria-pressed="false">City map</button><p id="tvCap"></p></div>
+    <div class="tvw"><canvas id="townView" width="640" height="220" role="img" aria-label="Street view of the shrine and the Lower City growing along the street"></canvas><button id="mapBtn" type="button" aria-pressed="false">Whole street</button><p id="tvCap"></p></div>
   </section>
 </main>
 
@@ -249,7 +249,7 @@ function renderAll(){ renderTown(); renderTower(); renderPreview(); refresh(); d
 function renderTown(){
   const full = deployed() >= cap(), noRoom = freeSlot() < 0, dmg = Object.keys(S.damaged);
   const rec = k => { const d = DEF[k]; return `<button type="button" data-act="rec" data-k="${k}" data-g="${d.cost}" data-lock="${full || noRoom ? 1 : 0}">${d.name}: ${d.cost} gold</button>`; };
-  let h = `<p class="hint2">Defenders ${deployed()}/${cap()}${full ? ' · upgrade the barracks for more' : noRoom ? ' · no free slots, upgrade or ascend floors' : ''}. Tap a building in the town view to jump here; City map shows every plot.</p>`;
+  let h = `<p class="hint2">Defenders ${deployed()}/${cap()}${full ? ' · upgrade the barracks for more' : noRoom ? ' · no free slots, upgrade or ascend floors' : ''}. Tap a building in the street view to jump here; Whole street shows every lot.</p>`;
   if(dmg.length) h += `<div class="bld"><div class="bh"><b>Town damaged</b><span class="lv">${dmg.map(id => BLD.find(b => b.id === id).name).join(', ')} disabled</span><button type="button" data-act="repairTown" data-g="15">Repair town: 15 gold</button></div></div>`;
   h += BLD.map(b => {
     const l = S.b[b.id], dm = S.damaged[b.id], c = l >= b.max ? null : b.cost(l);
@@ -926,184 +926,175 @@ const TD = {
 };
 const TV = $('#townView'), tc = TV.getContext('2d');
 Object.assign(GLY, {A:['010','101','111','101','101'], B:['110','101','110','101','110'], C:['011','100','100','100','011'], D:['110','101','101','101','110'], E:['111','100','110','100','111'], G:['011','100','101','101','011'], H:['101','101','111','101','101'], I:['111','010','010','010','111'], K:['101','101','110','101','101'], L:['100','100','100','100','111'], M:['101','111','101','101','101'], N:['110','101','101','101','101'], O:['010','101','101','101','010'], P:['110','101','110','100','100'], R:['110','101','110','101','101'], S:['011','100','010','001','110'], T:['111','010','010','010','010'], U:['101','101','101','101','111'], Y:['101','101','010','010','010']});
-const TPLOTS = {barracks:[20, 16, 64, 40], foundry:[156, 16, 64, 40], masons:[20, 130, 64, 40], temple:[90, 72, 60, 46]};
+const WW = 320, GY = 92, TCX = 160;
 const TLABEL = {barracks:'BARRACKS', foundry:'FOUNDRY', masons:'MASONS HALL', temple:'TEMPLE'};
-const TCX = 120, TCY = 95;
+const BACK = {masons:[16, 58], barracks:[70, 118], foundry:[202, 250]};
 const growth = () => Math.min(1, ((S.grow || 0) / 60 + cityLvl() * 2.5 + (S.wave - 1) * 3) / 50);
-const LOTS = (() => {
-  let sd = 77; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-  const zones = [[20, 62, 82, 86], [94, 16, 114, 56], [156, 62, 220, 86], [126, 16, 146, 56], [20, 100, 82, 124], [94, 130, 114, 170], [156, 100, 220, 124], [126, 130, 146, 170], [156, 130, 220, 170]];
-  const out = [];
-  for(const [x0, y0, x1, y1] of zones) for(let y = y0; y + 8 <= y1; y += 11) for(let x = x0; x + 9 <= x1; x += 12){
-    const w = 7 + Math.floor(r() * 4), h = 6 + Math.floor(r() * 3);
-    out.push({x:x + Math.floor(r() * (12 - w)), y:y + Math.floor(r() * (11 - h)), w, h, kind:r() < .3 ? 'court' : r() < .5 ? 'v' : 'h', garden:r() < .5 ? 'palm' : 'crop'});
+const shrineW = L => 30 + L * 4;
+const rnd = seed => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const FRONT = (() => {
+  const r = rnd(41), out = [];
+  for(const [a, b] of [[0, TCX - 26], [TCX + 26, WW]]){
+    for(let x = a + 1; x < b - 10;){ const w = 12 + Math.floor(r() * 9); if(x + w > b) break; out.push({x, w, h:13 + Math.floor(r() * 12), kind:r() < .18 ? 'stall' : 'house', door:r(), win:r(), roof:r(), awn:r(), beams:r() < .5}); x += w + 1 + Math.floor(r() * 3); }
   }
-  return out.sort((a, b) => Math.hypot(a.x + a.w / 2 - TCX, a.y + a.h / 2 - TCY) - Math.hypot(b.x + b.w / 2 - TCX, b.y + b.h / 2 - TCY));
+  return out.sort((p, q) => Math.abs(p.x + p.w / 2 - TCX) - Math.abs(q.x + q.w / 2 - TCX));
 })();
-const SCRUB = (() => {
-  let sd = 31; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-  const out = [];
-  while(out.length < 170){ const x = 40 + r() * 160, y = 40 + r() * 110; if(x > 99 && x < 141 && y > 80 && y < 112) continue; out.push({x, y, k:r() < .45 ? 'stone' : r() < .75 ? 'tuft' : 'bush', s:.6 + r() * .9}); }
-  return out;
+const REAR = (() => {
+  const r = rnd(97), out = [];
+  for(let x = 0; x < WW - 10;){ const w = 14 + Math.floor(r() * 10); const mid = x + w / 2; const clash = Object.values(BACK).some(([a, b]) => x < b + 2 && x + w > a - 2) || Math.abs(mid - TCX) < 30; if(!clash) out.push({x, w, h:26 + Math.floor(r() * 12), win:r()}); x += w + 2; }
+  return out.sort((p, q) => Math.abs(p.x + p.w / 2 - TCX) - Math.abs(q.x + q.w / 2 - TCX));
 })();
-// four roads out of the shrine, used by the faithful who walk the streets
-const ROADS = [[[TCX, 120], [TCX, 178]], [[TCX, 70], [TCX, 12]], [[88, 97], [14, 97]], [[152, 97], [226, 97]]];
-function shrine(P, L, t, lit){
-  const BG = '!' + PAL[13], stone = C.sand, dark = C.sandD, mid = '#b8a07a';
-  const w = 36 + L * 4, h = 28 + L * 3, x0 = TCX - w / 2, y0 = TCY - h / 2;
-  P.fill(x0 - 4, y0 - 4, w + 8, h + 8, BG);
-  // the enclosure: broken and overgrown while it is secret, crisp and crenellated once it is a temple
-  if(L === 0){
-    const gaps = [[x0 + 7, x0 + 11], [x0 + w - 13, x0 + w - 9]];
-    const hseg = y => { let s = x0 - 2; for(const [a, b] of gaps){ P.ln(s, y, a, y, stone); s = b; } P.ln(s, y, x0 + w + 2, y, stone); };
-    hseg(y0 - 2); P.ln(x0 - 2, y0 + h + 2, TCX - 4, y0 + h + 2, stone); P.ln(TCX + 4, y0 + h + 2, x0 + w + 2, y0 + h + 2, stone);
-    P.ln(x0 - 2, y0 - 2, x0 - 2, y0 + 9, stone); P.ln(x0 - 2, y0 + 14, x0 - 2, y0 + h + 2, stone); P.ln(x0 + w + 2, y0 - 2, x0 + w + 2, y0 + h + 2, stone);
-    for(const [a] of gaps) for(let k = 0; k < 4; k++) P.rect(a + k * 1.2, y0 - 3.5 + (k % 2) * 2.5, 1.2, 1, mid);
-    for(let k = 0; k < 7; k++){ const a = k * .9, px = TCX + Math.cos(a) * (w / 2 + 3), py = TCY + Math.sin(a) * (h / 2 + 3); P.ln(px - .8, py, px, py - 1.4, C.leaf); P.ln(px, py - 1.4, px + .8, py, C.leaf); }
-  } else {
-    P.rect(x0 - 2, y0 - 2, w + 4, h + 4, stone); P.rect(x0 - 3, y0 - 3, w + 6, h + 6, dark);
-    for(let x = x0 - 2; x <= x0 + w + 2; x += 2.5){ P.fill(x, y0 - 4, 1.2, 1, stone); P.fill(x, y0 + h + 3, 1.2, 1, stone); }
-    P.fill(TCX - 4, y0 + h - 2, 8, 6, BG);
-  }
-  // sunken court, three steps down
-  for(let k = 0; k < 3; k++) P.rect(x0 + k * 1.6, y0 + k * 1.6, w - k * 3.2, h - k * 3.2, k === 2 ? dark : stone);
-  const ix0 = x0 + 5, iy0 = y0 + 5, iw = w - 10, ih = h - 10;
-  for(let x = ix0 + 1; x < ix0 + iw - 1; x += 2) for(let y = iy0 + 1; y < iy0 + ih - 1; y += 2) if((x + y) % 4 < 2) P.pt(x, y, '#6a5a44');
-  // south stair to the street
-  P.fill(TCX - 3.5, y0 + h - 4, 7, 9, BG);
-  for(let k = 0; k < 6; k++) P.ln(TCX - 3.5, y0 + h - 3.5 + k * 1.4, TCX + 3.5, y0 + h - 3.5 + k * 1.4, k % 2 ? dark : stone);
-  P.ln(TCX - 3.5, y0 + h - 4, TCX - 3.5, y0 + h + 4, stone); P.ln(TCX + 3.5, y0 + h - 4, TCX + 3.5, y0 + h + 4, stone);
-  // columns round the court; some lie broken while the shrine is secret
-  const nc = 4 + L * 2;
-  for(let k = 0; k < nc; k++){
-    const x = ix0 + 2 + k * (iw - 4) / (nc - 1);
-    for(const y of [iy0 + 2, iy0 + ih - 2]){
-      if(L === 0 && (k + (y > TCY ? 1 : 0)) % 3 === 2){ P.ell(x, y, 1.2, 1.2, mid, Math.PI * .1, Math.PI * 1.1); P.ln(x + 1.5, y + .5, x + 4, y + 1.2, mid); continue; }
-      P.fill(x - 1, y - 1, 2, 2, BG); P.circ(x, y, 1.2, stone); P.circ(x, y, .5, dark);
-    }
-  }
-  // twin pools that catch the flame
-  for(const s of [-1, 1]){
-    const px = TCX + s * (iw / 4 + 2);
-    P.rect(px - 4, TCY - 3, 8, 6, C.blue); P.rect(px - 3.2, TCY - 2.2, 6.4, 4.4, '#7aa0d8');
-    const r = (t * .4 + (s > 0 ? 1.5 : 0)) % 3; P.ell(px, TCY, 1 + r, (1 + r) * .5, '#a8c4ff');
-  }
-  // the altar and its flame
-  P.fill(TCX - 4.5, TCY - 3.5, 9, 7, BG); P.rect(TCX - 4.5, TCY - 3.5, 9, 7, L >= 3 ? C.halo : stone); P.rect(TCX - 3, TCY - 2, 6, 4, dark);
-  if(L >= 3) P.circ(TCX, TCY, 7.5, C.gold);
-  if(lit){
-    const f = t % 3;
-    P.curve(TCX - 1.6, TCY + 1, TCX - 2.4, TCY - 2 - f * .4, TCX + .2, TCY - 4.4 + f * .3, C.fire); P.curve(TCX + .2, TCY - 4.4 + f * .3, TCX + 2.4, TCY - 1.6, TCX + 1.6, TCY + 1, C.fire);
-    P.curve(TCX - .7, TCY + .5, TCX - 1, TCY - 1.2, TCX + .1, TCY - 2.6 + f * .2, C.yel); P.curve(TCX + .1, TCY - 2.6, TCX + 1, TCY - 1, TCX + .7, TCY + .5, C.yel);
-    for(let k = 0; k < 6; k++){ const a = -Math.PI / 2 + (k - 2.5) * .35, rr = 5 + ((t + k) % 3) * .6; P.pt(TCX + Math.cos(a) * rr, TCY + Math.sin(a) * rr, C.yel); }
-  }
-  // candles along the court
-  const ncan = 3 + L * 2;
-  for(let k = 0; k < ncan; k++){
-    const x = TCX - (ncan - 1) * 1.5 + k * 3, y = TCY + 5.5;
-    P.ln(x, y, x, y + 1.2, '#e9e4ff');
-    if(lit && (t + k) % 4 !== 0){ P.pt(x, y - .5, C.yel); P.pt(x, y - 1, (t + k) % 2 ? C.fire : C.yel); }
-  }
-  // banners and obelisks as the temple grows
-  if(L >= 2) for(const [bx, by] of [[x0 - 3, y0 - 3], [x0 + w + 3, y0 - 3]]){ P.ln(bx, by, bx, by - 6, '#dddddd'); const wv = t % 4 < 2 ? .6 : -.6; P.path([[bx, by - 6], [bx + 4, by - 5 + wv], [bx, by - 3.5]], C.brick); }
-  if(L >= 4) for(const s of [-1, 1]){ const bx = TCX + s * 7, by = y0 + h + 6; P.fill(bx - 1.2, by - 1.2, 2.4, 2.4, BG); P.rect(bx - 1.2, by - 1.2, 2.4, 2.4, C.halo); P.pt(bx, by, C.yel); }
+const STARS = (() => { const r = rnd(5), o = []; for(let k = 0; k < 60; k++) o.push([r() * WW, r() * 55]); return o; })();
+
+function hitBoxes(){
+  const L = S.b.temple, sw = shrineW(L);
+  const boxes = {temple:[TCX - sw / 2 - 3, GY - (L ? 34 + L * 2 : 18), sw + 6, (L ? 34 + L * 2 : 18) + 4]};
+  for(const [id, [a, b]] of Object.entries(BACK)) boxes[id] = [a, GY - 46, b - a, 46];
+  return boxes;
 }
-function faithful(P, x, y, kneel, step){
-  const c = '#f4f1ff', d = '#9a90c8';
-  if(kneel){ P.ell(x, y, 1.4, .9, c); P.circ(x - .2, y - 1.5, .75, c); P.pt(x - .5, y - 1.5, d); return; }
-  P.circ(x, y - 2.7, .8, c); P.pt(x - .3, y - 2.6, d);
-  P.ln(x - .7, y - 2, x - 1.4, y + .9, c); P.ln(x + .7, y - 2, x + 1.4, y + .9, c); P.ln(x - 1.4, y + .9, x + 1.4, y + .9, c);
-  P.ln(x, y - 1.6, x, y + .5, d);
-  if(step) P.pt(x + step * .7, y + 1.4, c);
+function streetShrine(P, L, t, lit){
+  const BG = '!' + PAL[13], st = C.sand, dk = C.sandD, mid = '#b8a07a', sw = shrineW(L), x0 = TCX - sw / 2, x1 = TCX + sw / 2;
+  if(L === 0){
+    // a sunken crypt mouth under a stone lintel, left half-ruined
+    P.fill(x0, GY - 16, sw, 16, BG);
+    P.ln(x0 + 2, GY, x0 + 2, GY - 7, st); P.ln(x0 + 5, GY, x0 + 5, GY - 9, st); P.ln(x0 + 2, GY - 7, x0 + 5, GY - 9, mid);
+    P.ln(x1 - 2, GY, x1 - 2, GY - 5, st); P.ln(x1 - 5, GY, x1 - 5, GY - 6, st); P.ln(x1 - 2, GY - 5, x1 - 5, GY - 6, mid);
+    for(const s of [-1, 1]){ P.ln(TCX + s * 7, GY, TCX + s * 7, GY - 12, st); P.ln(TCX + s * 8.5, GY, TCX + s * 8.5, GY - 12, st); for(let y = GY - 10; y < GY; y += 2.5) P.ln(TCX + s * 7, y, TCX + s * 8.5, y, dk); }
+    P.fill(TCX - 10, GY - 15, 20, 3, BG); P.rect(TCX - 10, GY - 15, 20, 3, st); P.ln(TCX - 9, GY - 13.5, TCX + 9, GY - 13.5, dk);
+    P.circ(TCX, GY - 13.5, 1, C.halo); P.pt(TCX, GY - 13.5, C.blue);
+    // steps going down below the street, lit from beneath
+    for(let k = 0; k < 6; k++){ const y = GY + k * 2.2, w2 = 6 - k * .6; P.ln(TCX - w2, y, TCX + w2, y, k % 2 ? dk : st); }
+    P.ln(TCX - 6, GY, TCX - 3, GY + 13, dk); P.ln(TCX + 6, GY, TCX + 3, GY + 13, dk);
+    if(lit){ const f = t % 3; P.ell(TCX, GY - 1, 4 + f * .4, 1.6, C.fire, Math.PI, Math.PI * 2); for(let k = 0; k < 5; k++) P.pt(TCX - 2 + k, GY - 2.5 - ((t + k) % 3) * .6, C.yel); }
+    for(let k = 0; k < 4; k++){ const x = TCX + (k < 2 ? -12 - k * 2.5 : 12 + (k - 2) * 2.5); P.ln(x, GY, x, GY - 1.6, '#e9e4ff'); if(lit && (t + k) % 4) P.pt(x, GY - 2.2, (t + k) % 2 ? C.fire : C.yel); }
+    for(let k = 0; k < 9; k++){ const x = x0 + 1 + k * (sw - 2) / 8; P.curve(x, GY, x + (k % 2 ? 1 : -1), GY - 2 - (k % 3), x + (k % 2 ? 2 : -1), GY - 3 - (k % 4), C.leafD); }
+    for(let k = 0; k < 5; k++) P.rect(x0 + 3 + k * 5.5, GY - 1.2 - (k % 2), 1.6, 1.2, mid);
+    return;
+  }
+  // a raised temple front: podium, columns, frieze and a stepped crown
+  const ph = 4, ch = 16 + L * 2, top = GY - ph - ch, crown = 4 + L * 2;
+  P.fill(x0 - 3, top - crown - 2, sw + 6, GY - top + crown + 2, BG);
+  for(let k = 0; k < 3; k++) P.rect(x0 - 3 + k * 1.5, GY - (k + 1) * 1.4, sw + 6 - k * 3, 1.6, k === 2 ? st : dk);
+  const nc = 4 + L;
+  for(let k = 0; k < nc; k++){ const x = x0 + 1.5 + k * (sw - 3) / (nc - 1); P.ln(x - 1, GY - ph, x - 1, top, st); P.ln(x + 1, GY - ph, x + 1, top, st); P.ln(x - 1.4, top + 1, x + 1.4, top + 1, dk); P.ln(x - 1.4, GY - ph - 1, x + 1.4, GY - ph - 1, dk); }
+  P.rect(x0 - 1, top - 3, sw + 2, 3, st); for(let x = x0; x < x1; x += 2) P.pt(x, top - 1.5, L >= 3 ? C.halo : dk);
+  for(let k = 0; k < Math.ceil(crown / 2); k++){ const w2 = sw / 2 + 1 - k * (sw / 2 / Math.ceil(crown / 2 + 1)); P.rect(TCX - w2, top - 3 - (k + 1) * 2, w2 * 2, 2, k % 2 ? st : (L >= 3 ? C.halo : st)); }
+  P.fill(TCX - 4, GY - ph - 11, 8, 11, BG); P.ell(TCX, GY - ph - 7, 4, 4, st, Math.PI, Math.PI * 2); P.ln(TCX - 4, GY - ph - 7, TCX - 4, GY - ph, st); P.ln(TCX + 4, GY - ph - 7, TCX + 4, GY - ph, st);
+  if(lit){ const f = t % 3; P.curve(TCX - 1.4, GY - ph, TCX - 2, GY - ph - 3 - f * .4, TCX, GY - ph - 5.5 + f * .3, C.fire); P.curve(TCX, GY - ph - 5.5 + f * .3, TCX + 2, GY - ph - 3, TCX + 1.4, GY - ph, C.fire); P.ln(TCX, GY - ph - 1, TCX, GY - ph - 3, C.yel); }
+  if(L >= 2) for(let k = 1; k < nc - 1; k += 2){ const x = x0 + 1.5 + (k + .5) * (sw - 3) / (nc - 1), wv = (t + k) % 4 < 2 ? .4 : -.4; P.path([[x - 1.6, top + 2], [x + 1.6, top + 2], [x + 1.6 + wv, top + 9], [x, top + 7.5], [x - 1.6 + wv, top + 9]], C.brick, true); }
+  for(const s of [-1, 1]){ const bx = TCX + s * (sw / 2 + 1.5); P.ln(bx - 1, GY - 4.2, bx + 1, GY - 4.2, dk); P.ln(bx, GY - 4.2, bx, GY - 6, dk); if(lit){ const f = (t + (s > 0 ? 1 : 0)) % 3; P.curve(bx - .8, GY - 6, bx - .6, GY - 7.5 - f * .3, bx, GY - 8.5 + f * .2, C.fire); P.curve(bx, GY - 8.5, bx + .8, GY - 7.5, bx + .8, GY - 6, C.fire); } }
+}
+function streetHouse(P, h, t, lit, back){
+  const BG = '!' + PAL[13], line = back ? '#8a7a6a' : C.sand, dk = back ? '#5a4a38' : C.sandD, top = GY - h.h;
+  P.fill(h.x, top - 2, h.w, h.h + 2, BG);
+  P.rect(h.x, top, h.w, h.h + 1, line);
+  P.ln(h.x - .5, top, h.x + h.w - .5, top, line); P.ln(h.x - .5, top - 1.2, h.x + h.w - .5, top - 1.2, dk);
+  if(back){ for(let y = top + 4; y < GY - 8; y += 6) for(let x = h.x + 3; x < h.x + h.w - 3; x += 5) { P.rect(x, y, 1.6, 2.2, dk); if(lit && h.win > .4 && (t + x + y) % 9 < 6) P.pt(x + .8, y + 1.1, '#e8c070'); } return; }
+  if(h.beams) for(let x = h.x + 2; x < h.x + h.w - 1; x += 3) P.ln(x, top + 1.6, x, top + 2.6, dk);
+  if(h.kind === 'stall'){
+    P.fill(h.x + 1, top + 1, h.w - 2, h.h - 1, BG);
+    for(let x = h.x; x < h.x + h.w; x += 2) P.ln(x, top + 4, x + 1, top + 6.5, x % 4 < 2 ? C.brick : line);
+    P.ln(h.x, top + 4, h.x + h.w, top + 4, line); P.ln(h.x + 1, top + 4, h.x + 1, GY, line); P.ln(h.x + h.w - 1, top + 4, h.x + h.w - 1, GY, line);
+    P.ln(h.x + 2, GY - 4, h.x + h.w - 2, GY - 4, line);
+    for(let k = 0; k < 3; k++) P.ell(h.x + 4 + k * (h.w - 8) / 2, GY - 5.2, 1.2, 1.2, k % 2 ? C.gold : C.brick);
+    return;
+  }
+  const dx = h.x + 2 + h.door * (h.w - 8);
+  P.ell(dx + 2, GY - 5, 2, 2, line, Math.PI, Math.PI * 2); P.ln(dx, GY - 5, dx, GY, line); P.ln(dx + 4, GY - 5, dx + 4, GY, line);
+  const wx = dx > h.x + h.w / 2 ? h.x + 2.5 : h.x + h.w - 5.5;
+  for(let y = top + 4; y < GY - 8; y += 6){ P.rect(wx, y, 3, 3, line); if(lit && (h.win > .3) && (t + Math.round(h.x + y)) % 11 < 8){ P.pt(wx + 1, y + 1, '#e8c070'); P.pt(wx + 2, y + 2, '#e8c070'); } }
+  if(h.awn > .65){ const ay = GY - 9; for(let x = dx - 2; x < dx + 6; x += 1.5) P.ln(x, ay, x + .8, ay + 2, C.brick); P.ln(dx - 2, ay, dx + 6, ay, line); }
+  if(h.roof > .72){ const px = h.x + h.w * .7, py = top - 1.5; P.ln(px, py, px - .5, py - 6, C.wood); for(let k = 0; k < 5; k++){ const a = Math.PI + k * Math.PI / 4; P.curve(px - .5, py - 6, px - .5 + Math.cos(a) * 2.5, py - 7.5, px - .5 + Math.cos(a) * 4, py - 6 + Math.abs(Math.sin(a)) * 2, C.leaf); } }
+  else if(h.roof > .5){ P.ln(h.x + 2, top - 1.2, h.x + 2, top - 4, C.wood); P.ln(h.x + h.w - 3, top - 1.2, h.x + h.w - 3, top - 4, C.wood); const sag = t % 6 < 3 ? .3 : 0; P.curve(h.x + 2, top - 3.6, h.x + h.w / 2, top - 2.2 + sag, h.x + h.w - 3, top - 3.6, '#9a90c8'); P.rect(h.x + 4, top - 3, 1.4, 1.6, C.pink); P.rect(h.x + h.w / 2 + 1, top - 2.8, 1.6, 1.6, '#e9e4ff'); }
+}
+function streetGuild(P, id, l, t, lit, dm){
+  const [a, b] = BACK[id], BG = '!' + PAL[13], hgt = 30 + l * 2.5, top = GY - hgt, line = C.sand, dk = C.sandD;
+  P.fill(a, top - 14, b - a, hgt + 14, BG);
+  P.rect(a, top, b - a, hgt + 1, line);
+  if(id === 'barracks'){
+    for(let x = a; x < b - 1; x += 3) P.rect(x, top - 2, 1.6, 2, line);
+    for(let x = a + 4; x < b - 3; x += 5) for(let y = top + 4; y < GY - 10; y += 7) P.ln(x, y, x, y + 3, dk);
+    P.ln(b - 6, top - 2, b - 6, top - 13, '#dddddd'); const wv = t % 4 < 2 ? .8 : -.8; P.path([[b - 6, top - 13], [b + 1, top - 11.5 + wv], [b - 6, top - 9.5]], '#ff5a4a');
+  } else if(id === 'foundry'){
+    for(let x = a; x < b; x += 8) P.path([[x, top], [x + 5, top - 4], [x + 8, top]], line);
+    for(let k = 0; k < Math.min(4, l); k++){ const cx = b - 6 - k * 9; P.rect(cx - 1.6, top - 12, 3.2, 12, line); if(lit) for(let j = 0; j < 3; j++){ const p = (t + j * 3 + k * 2) % 9; P.circ(cx + p * .5, top - 14 - p * 1.6, .8 + p * .22, p < 5 ? '#dddddd' : '#888888'); } }
+    P.ell((a + b) / 2, GY - 10, 6, 6, line, Math.PI, Math.PI * 2); P.ln((a + b) / 2 - 6, GY - 10, (a + b) / 2 - 6, GY, line); P.ln((a + b) / 2 + 6, GY - 10, (a + b) / 2 + 6, GY, line);
+    if(lit){ const f = t % 2; P.ell((a + b) / 2, GY - 3, 4.5, 2.5 + f * .5, C.fire); P.ell((a + b) / 2, GY - 2.5, 2.5, 1.2, C.yel); }
+  } else {
+    for(let y = top + 3; y < GY; y += 4) P.ln(a + 1, y, b - 1, y, dk);
+    const cx = b - 8; P.ln(cx, top, cx, top - 12, C.wood); P.ln(cx - 14, top - 12, cx + 3, top - 12, C.wood); P.ln(cx, top - 9, cx - 8, top - 12, C.wood);
+    const ry = top - 10 + ((t % 12) < 6 ? (t % 6) : 6 - (t % 6)) * 1.2; P.ln(cx - 12, top - 12, cx - 12, ry, '#dddddd'); P.rect(cx - 13.5, ry, 3, 2.4, '#c8c8c8');
+    for(let k = 0; k < Math.min(6, 2 + l); k++) P.rect(a + 3 + (k % 3) * 4, top - 2.6 - Math.floor(k / 3) * 2.6, 3.4, 2.4, '#c8c8c8');
+  }
+  if(dm) P.path([[a + 4, top + 3], [a + 10, top + 9], [a + 7, top + 14], [a + 14, top + 20]], '#ffffff');
 }
 function drawTown(){
   if(!S || !R) return;
   const t = R.t, W = '#ffffff', faint = '#8a7a6a', g = growth(), BG = '!' + PAL[13];
   const tz = R.map ? 1 : 4.2 - 3.2 * Math.pow(g, .8);
   R.z = R.z ? R.z + (tz - R.z) * .3 : tz;
-  const z = R.z, sc = z * 2, cy = 100 - (100 - TCY) * (z - 1) / 3.2, ox = Math.round(240 - TCX * sc), oy = Math.round(200 - cy * sc);
+  const z = R.z, sc = z * 2, ox = Math.round(320 - TCX * sc), oy = Math.round(152 + 18 * (z - 1) / 3.2 - GY * sc);
   R.cam = {sc, ox, oy};
-  tc.setTransform(1, 0, 0, 1, 0, 0); tc.fillStyle = PAL[1]; tc.fillRect(0, 0, 480, 400);
+  tc.setTransform(1, 0, 0, 1, 0, 0); tc.fillStyle = PAL[1]; tc.fillRect(0, 0, 640, 220);
   tc.setTransform(1, 0, 0, 1, ox, oy);
   const P = pen(tc, true, sc);
-  const palm = (x, y, s) => { for(let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5 + .3; P.ln(x, y, x + Math.cos(a) * s, y + Math.sin(a) * s, C.leaf); } P.pt(x, y, C.wood); };
-  // the land outside: fields, palms, the Euphrates
-  for(let x = 4; x < 236; x += 20) for(let k = 0; k < 3; k++) P.ln(x, 1 + k * 2, x + 14, 1 + k * 2, C.leafD);
-  for(let y = 20; y < 170; y += 16){ palm(5, y, 3); palm(234, y + 8, 3); }
-  const wave = (yb, ph) => { const pts = []; for(let x = 0; x <= 240; x += 2) pts.push([x, yb + Math.sin(x / 14 + ph) * 2]); P.path(pts, C.blue); };
-  wave(183, 0); wave(195, 1.3);
-  for(let k = 0; k < 12; k++){ const x = (k * 23 + t * 2) % 240; P.ln(x, 189 + (k % 3) - 1, x + 3, 189 + (k % 3) - 1, '#7aa0d8'); }
-  // wild ground round the shrine: stones, grass, scrub
-  for(const s of SCRUB){
-    if(s.k === 'stone') P.rect(s.x, s.y, 1.4 * s.s + .6, s.s + .4, '#8a7a6a');
-    else if(s.k === 'tuft'){ P.ln(s.x, s.y, s.x - .6, s.y - 1.4 * s.s, C.leafD); P.ln(s.x, s.y, s.x, s.y - 1.8 * s.s, C.leafD); P.ln(s.x, s.y, s.x + .6, s.y - 1.4 * s.s, C.leafD); }
-    else P.circ(s.x, s.y, 1.2 * s.s, C.leafD);
+  // night sky, moon and Babel rising in the distance
+  for(const [x, y] of STARS) P.pt(x, y, (x + y + t) % 13 ? '#6a5a44' : '#ccb88f');
+  P.circ(268, 18, 5, '#e9e4ff'); P.ell(270, 17, 4, 4.6, '#9a90c8', Math.PI * .4, Math.PI * 1.4);
+  const bx = 226, n = nF();
+  for(let k = 0; k < n; k++){ const w = Math.max(6, 18 - k * 1.4), y = GY - 30 - (k + 1) * 5; P.rect(bx - w / 2, y, w, 5, S.floors[k].dead ? '#3a3020' : '#5a4a38'); if(!S.floors[k].dead && (t + k) % 3) P.pt(bx - w / 4 + (k % 2) * w / 2, y + 2.5, '#8a6a3a'); }
+  P.ln(bx, GY - 30 - n * 5, bx, GY - 34 - n * 5, '#5a4a38');
+  // the street: dirt at first, cobbles once paved
+  P.ln(0, GY, WW, GY, faint);
+  if(g >= .4){ for(let y = GY + 3; y < GY + 18; y += 3) for(let x = (y % 6 ? 0 : 2); x < WW; x += 4) P.ln(x, y, x + 2.6, y, '#4a3c2c'); P.ln(0, GY + 1.5, WW, GY + 1.5, '#5a4a38'); }
+  else for(let k = 0; k < 200; k++){ const x = (k * 37.7) % WW, y = GY + 2 + (k * 13.3) % 14; P.pt(x, y, '#4a3c2c'); }
+  // rear row: guild halls and tall houses behind the street
+  const nr = Math.floor(REAR.length * Math.min(1, Math.max(0, (g - .3) / .6)));
+  for(let k = 0; k < nr; k++) streetHouse(P, REAR[k], t, true, true);
+  for(const id of Object.keys(BACK)){
+    const l = S.b[id], dm = S.damaged[id], [a, b] = BACK[id];
+    if(l) streetGuild(P, id, l, t, !dm, dm);
+    else if(R.map || g >= .3){ for(let x = a; x < b; x += 2) P.pt(x, GY - 1, faint); P.ln(a + 3, GY, a + 3, GY - 8, faint); P.rect(a + 1, GY - 12, 12, 4, faint); }
   }
-  // streets: footpaths first, then paved and lamp-lit
-  const paved = g >= .4, roadOn = g >= .1 || R.map;
-  if(roadOn) for(const [[ax, ay], [bx, by]] of ROADS){
-    const len = Math.hypot(bx - ax, by - ay), reach = Math.min(1, Math.max(.15, (g - .05) / .6)), ex = ax + (bx - ax) * reach, ey = ay + (by - ay) * reach;
-    const nx = (by - ay) / len * 3, ny = -(bx - ax) / len * 3;
-    if(paved){ P.ln(ax + nx, ay + ny, ex + nx, ey + ny, faint); P.ln(ax - nx, ay - ny, ex - nx, ey - ny, faint); for(let d = 0; d < len * reach; d += 2.5) P.pt(ax + (bx - ax) * d / len, ay + (by - ay) * d / len, '#5a4a38'); }
-    else for(let d = 0; d < len * reach; d += 1.6) P.pt(ax + (bx - ax) * d / len + Math.sin(d) * .5, ay + (by - ay) * d / len, faint);
-    if(g >= .45) for(let d = 8; d < len * reach; d += 14){ const lx = ax + (bx - ax) * d / len + nx * 1.4, ly = ay + (by - ay) * d / len + ny * 1.4; P.circ(lx, ly, .6, '#dddddd'); if((t + Math.round(d)) % 5) P.pt(lx, ly, C.yel); }
-  }
-  // the wall rises last
-  if(g >= .75){
-    const wallH = y => { for(const [a, b] of [[14, 115], [125, 226]]){ P.ln(a, y, b, y, W); P.ln(a, y + 2, b, y + 2, W); for(let x = a; x <= b; x += 3) P.pt(x, y - 1, W); } };
-    const wallV = x => { for(const [a, b] of [[10, 88], [98, 178]]){ P.ln(x, a, x, b, W); P.ln(x + 2, a, x + 2, b, W); for(let y = a; y <= b; y += 3) P.pt(x - 1, y, W); } };
-    wallH(10); wallH(176); wallV(12); wallV(226);
-    for(const [cx, cyy] of [[13, 11], [227, 11], [13, 177], [227, 177]]){ P.fill(cx - 4, cyy - 4, 9, 9, BG); P.circ(cx, cyy, 4, W); }
-  }
-  // houses spread outward from the shrine; unbuilt lots are scrub and gardens
-  const nh = Math.floor(LOTS.length * Math.min(1, Math.max(0, (g - .12) / .8)));
-  LOTS.forEach((h, k) => {
-    if(k < nh){
-      P.fill(h.x - .5, h.y - .5, h.w + 1, h.h + 1, BG); P.rect(h.x, h.y, h.w, h.h, C.sand);
-      if(h.kind === 'court') P.rect(h.x + 2, h.y + 2, h.w - 4, h.h - 4, C.sandD);
-      else if(h.kind === 'h') P.ln(h.x + 1, h.y + h.h / 2, h.x + h.w - 1, h.y + h.h / 2, C.sandD);
-      else P.ln(h.x + h.w / 2, h.y + 1, h.x + h.w / 2, h.y + h.h - 1, C.sandD);
-      if(g >= .3 && k % 3 === 0 && (t + k) % 6 < 4) P.pt(h.x + 2, h.y + h.h - 2, C.yel);
-    } else if(k < nh + 12 && g > .1){ if(h.garden === 'palm') palm(h.x + h.w / 2, h.y + h.h / 2, 3); else for(let yy = h.y + 1; yy < h.y + h.h; yy += 2) P.ln(h.x + 1, yy, h.x + h.w - 2, yy, C.leafD); }
-  });
-  // the guild compounds
-  BLD.forEach(b => {
-    if(b.id === 'temple') return;
-    const [x, y, w, h] = TPLOTS[b.id], l = S.b[b.id], dm = S.damaged[b.id];
-    if(!l && !R.map && g < .3) return;
-    for(let k = 0; k < w; k += 2){ P.pt(x + k, y, faint); P.pt(x + k, y + h - 1, faint); }
-    for(let k = 0; k < h; k += 2){ P.pt(x, y + k, faint); P.pt(x + w - 1, y + k, faint); }
-    if(l){
-      const s = Math.min(1, .55 + .09 * l), iw = w - 8, ih = h - 14, bw = Math.round(iw * s), bh = Math.round(ih * s), bx = x + 4 + Math.floor((iw - bw) / 2), by = y + 3 + Math.floor((ih - bh) / 2);
-      TD[b.id](P, bx, by, bw, bh, l, t, !dm);
-      if(dm) P.path([[bx + 2, by + 3], [bx + bw * .35, by + bh * .4], [bx + bw * .3, by + bh * .6], [bx + bw * .6, by + bh * .75], [bx + bw - 3, by + bh - 2]], W);
-    }
-    if(z < 1.8){ const lab = TLABEL[b.id]; P.fill(x + 2, y + h - 9, lab.length * 4 + 3, 7, BG); ptext(P, lab, x + 3, y + h - 8, l ? (dm ? '#888888' : W) : faint); }
-  });
-  // the shrine at the heart of it all
+  // the shrine, and the street building up on either side of it
   const L = S.b.temple, tdm = S.damaged.temple;
-  shrine(P, L, t, !tdm);
-  if(tdm) P.path([[TCX - 14, TCY - 10], [TCX - 6, TCY - 4], [TCX - 9, TCY + 2], [TCX + 2, TCY + 6], [TCX + 12, TCY + 10]], W);
-  // the faithful: a handful in the shrine at first, then crowds in the streets
-  const nf = 4 + Math.floor(g * 16), ring = [TCX, TCY, 13 + L * 2, 8 + L * 1.5];
+  streetShrine(P, L, t, !tdm);
+  if(tdm) P.path([[TCX - 8, GY - 14], [TCX - 3, GY - 9], [TCX - 6, GY - 5], [TCX + 2, GY - 2]], W);
+  const nh = Math.floor(FRONT.length * Math.min(1, Math.max(0, (g - .06) / .75)));
+  for(let k = 0; k < nh; k++) streetHouse(P, FRONT[k], t, g >= .2, false);
+  for(let k = nh; k < Math.min(FRONT.length, nh + 4); k++){ const h = FRONT[k]; P.curve(h.x + 2, GY, h.x + 3, GY - 3, h.x + 5, GY - 4, C.leafD); P.curve(h.x + h.w - 3, GY, h.x + h.w - 4, GY - 2, h.x + h.w - 6, GY - 3, C.leafD); }
+  if(g >= .45){ const built = FRONT.slice(0, nh); for(let k = 0; k < built.length; k += 2){ const x = built[k].x - .5; P.ln(x, GY, x, GY - 10, '#9a8a70'); P.rect(x - .8, GY - 12, 1.6, 2, '#c8c8c8'); if((t + k) % 5) P.pt(x, GY - 11, C.yel); } }
+  // gates close the street when the wall rises
+  if(g >= .75) for(const gx of [2, WW - 14]){ P.fill(gx, GY - 34, 12, 34, BG); P.rect(gx, GY - 34, 12, 35, W); for(let x = gx; x < gx + 12; x += 3) P.rect(x, GY - 36, 1.6, 2, W); P.ell(gx + 6, GY - 8, 3.5, 4, W, Math.PI, Math.PI * 2); P.ln(gx + 2.5, GY - 8, gx + 2.5, GY, W); P.ln(gx + 9.5, GY - 8, gx + 9.5, GY, W); }
+  // the faithful
+  const nf = 4 + Math.floor(g * 16), span = 30 + g * 130;
   for(let k = 0; k < nf; k++){
-    if(k < 2){ faithful(P, TCX + (k ? 4 : -4), TCY + 7.5, true, 0); continue; }
-    if(k < 4 + L){ const a = t * .05 * (k % 2 ? 1 : -1) + k * 2.1; faithful(P, ring[0] + Math.cos(a) * ring[2], ring[1] + Math.sin(a) * ring[3] + 1, false, (t + k) % 2 ? 1 : -1); continue; }
-    const road = ROADS[k % 4], [[ax, ay], [bx, by]] = road, len = Math.hypot(bx - ax, by - ay), reach = Math.min(1, Math.max(.15, (g - .05) / .6)) * len;
-    let d = (t * (1.2 + (k % 3) * .4) + k * 37) % (reach * 2); if(d > reach) d = reach * 2 - d;
-    const side = k % 2 ? 1.4 : -1.4, nx = (by - ay) / len * side, ny = -(bx - ax) / len * side;
-    faithful(P, ax + (bx - ax) * d / len + nx, ay + (by - ay) * d / len + ny, false, (t + k) % 2 ? 1 : -1);
+    if(k < 2){ streetFaithful(P, TCX + (k ? 9 : -9) * (L ? 1.6 : 1), GY, true, 0, k ? -1 : 1); continue; }
+    const sp = .6 + (k % 4) * .25, dist = k < 4 ? 14 : span, ph = (t * sp + k * 53) % (dist * 2), x = TCX - dist / 2 + (ph < dist ? ph : dist * 2 - ph), dir = ph < dist ? 1 : -1;
+    streetFaithful(P, x, GY + (k % 3) * .8, false, (t + k) % 2 ? 1 : -1, dir);
   }
-  if(z < 1.8){ const lab = L ? 'TEMPLE' : 'SHRINE'; P.fill(TCX - lab.length * 2 - 1, TCY + 23 + L * 1.5, lab.length * 4 + 3, 7, BG); ptext(P, lab, TCX - lab.length * 2, TCY + 24 + L * 1.5, tdm ? '#888888' : W); }
-  for(let k = 0; k < L; k++) P.fill(TCX + 18 + L * 2 + k * 3, TCY + 18, 2, 2, W);
+  if(z < 1.8){
+    const lab = (id, x) => { const s = TLABEL[id]; P.fill(x - s.length * 2 - 1, GY + 4, s.length * 4 + 3, 7, BG); ptext(P, s, x - s.length * 2, GY + 5, S.b[id] ? (S.damaged[id] ? '#888888' : W) : faint); };
+    for(const [id, [a, b]] of Object.entries(BACK)) lab(id, (a + b) / 2);
+    const s = L ? 'TEMPLE' : 'SHRINE'; P.fill(TCX - s.length * 2 - 1, GY + 12, s.length * 4 + 3, 7, BG); ptext(P, s, TCX - s.length * 2, GY + 13, tdm ? '#888888' : W);
+  }
   tc.setTransform(1, 0, 0, 1, 0, 0);
-  const cap = R.map ? 'City map' : g < .12 ? `A hidden shrine · ${nf} faithful` : g < .5 ? `The shrine's quarter · ${nh} houses` : `The Lower City · ${nh} houses`;
+  const cap = R.map ? 'The whole street' : g < .12 ? `A hidden shrine · ${nf} faithful` : g < .5 ? `The shrine's street · ${nh} houses` : `The Lower City · ${nh + nr} houses`;
   if(R.cap !== cap){ R.cap = cap; $('#tvCap').textContent = cap; }
+}
+function streetFaithful(P, x, y, kneel, step, dir){
+  const c = '#f4f1ff', d = '#9a90c8';
+  if(kneel){ P.curve(x - 1.6 * dir, y, x - 1.8 * dir, y - 2.6, x + .2 * dir, y - 3.6, c); P.ln(x - 1.6 * dir, y, x + 1.4 * dir, y, c); P.ln(x + 1.4 * dir, y, x + .6 * dir, y - 1.6, c); P.circ(x + .6 * dir, y - 4.2, .9, c); P.pt(x + 1.1 * dir, y - 4.1, d); return; }
+  P.path([[x - .6 * dir, y - 6.2], [x + .9 * dir, y - 5.4], [x + 1.1 * dir, y - 4], [x + .2 * dir, y - 4.4]], c);
+  P.circ(x + .1 * dir, y - 5.2, .9, c); P.pt(x + .6 * dir, y - 5, d);
+  P.ln(x - .8, y - 4.2, x - 1.6, y, c); P.ln(x + .8, y - 4.2, x + 1.6, y, c); P.ln(x - 1.6, y, x + 1.6, y, c);
+  P.ln(x, y - 3.8, x + .5 * dir, y - 1.8, d);
+  if(step) P.pt(x + step * 1.2, y + .6, c);
 }
 const lotAt = e => {
   if(!R || !R.cam) return null;
-  const rc = TV.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * 480, cy = (e.clientY - rc.top) / rc.height * 400, x = (cx - R.cam.ox) / R.cam.sc, y = (cy - R.cam.oy) / R.cam.sc;
-  return BLD.find(b => { const [px, py, w, h] = TPLOTS[b.id]; return x >= px - 2 && x <= px + w + 2 && y >= py - 2 && y <= py + h + 5; });
+  const rc = TV.getBoundingClientRect(), cx = (e.clientX - rc.left) / rc.width * 640, cy = (e.clientY - rc.top) / rc.height * 220, x = (cx - R.cam.ox) / R.cam.sc, y = (cy - R.cam.oy) / R.cam.sc, hb = hitBoxes();
+  return BLD.find(b => { const [px, py, w, h] = hb[b.id]; return x >= px && x <= px + w && y >= py && y <= py + h + 14; });
 };
 TV.addEventListener('click', e => {
   const d = lotAt(e); if(!d) return;
@@ -1111,8 +1102,8 @@ TV.addEventListener('click', e => {
   const row = $('#bld-' + d.id); row.scrollIntoView({block:'nearest', behavior:'smooth'});
   row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 900);
 });
-TV.addEventListener('mousemove', e => { const d = lotAt(e); TV.title = d ? (d.id === 'temple' && !S.b.temple ? 'The hidden shrine (build the Temple to raise it)' : d.name + (S.damaged[d.id] ? ' (damaged)' : S.b[d.id] ? ' (level ' + S.b[d.id] + ')' : ' (empty plot)')) : ''; });
-$('#mapBtn').addEventListener('click', () => { R.map = !R.map; $('#mapBtn').textContent = R.map ? 'Shrine view' : 'City map'; $('#mapBtn').setAttribute('aria-pressed', R.map); play('click'); drawTown(); });
+TV.addEventListener('mousemove', e => { const d = lotAt(e); TV.title = d ? (d.id === 'temple' && !S.b.temple ? 'The hidden shrine (build the Temple to raise it)' : d.name + (S.damaged[d.id] ? ' (damaged)' : S.b[d.id] ? ' (level ' + S.b[d.id] + ')' : ' (empty lot)')) : ''; });
+$('#mapBtn').addEventListener('click', () => { R.map = !R.map; $('#mapBtn').textContent = R.map ? 'Shrine view' : 'Whole street'; $('#mapBtn').setAttribute('aria-pressed', R.map); play('click'); drawTown(); });
 
 const zig = (x0, y0, x1, y1, n) => { const pts = [[x0, y0]]; for(let k = 1; k < n; k++){ const t = k / n; pts.push([x0 + (x1 - x0) * t + (Math.random() - .5) * 12, y0 + (y1 - y0) * t + (Math.random() - .5) * 6]); } pts.push([x1, y1]); return pts; };
 
