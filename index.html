@@ -879,10 +879,10 @@ const SFX = {
   bolt: t => { tone({t, type:'sawtooth', f:240, f2:90, d:.18, g:.12, lp:1200}); tone({t, f:130, f2:55, d:.2, g:.25}); noise({t, d:.08, g:.18, type:'lowpass', f:900}); },
   hit: t => noise({t, d:.03, g:.07, type:'highpass', f:2500}),
   fire: t => noise({t, a:.04, d:.25, g:.07, f:600, f2:2400, q:1.5}),
-  die_cherub: t => chime(pick([[86, 90, 93], [93, 90, 86], [86, 87, 90], [90, 93, 98]]), t, .07, .06, .7),
-  die_seraph: t => { noise({t, a:.02, d:.3, g:.08, f:2400, f2:600, q:.8}); chime(pick([[98, 94, 90], [93, 94, 90], [98, 93, 87]]), t, .06, .06, .6); },
-  die_ophan: t => { noise({t, d:.06, g:.08, type:'highpass', f:2500}); chime(pick([[81, 87, 93], [81, 82, 86]]), t, .1, .07, 1.2, 1.35); },
-  die_arch: t => { tone({t, f:70, f2:38, d:1.2, g:.3}); chime([74, 78, 81], t, .2, .11, 2.2); chime([62, 66, 69], t + .02, .2, .07, 2.4); },
+  die_cherub: t => noise({t, a:.01, d:.14, g:.06, f:1800, f2:700, q:.8}),
+  die_seraph: t => noise({t, a:.02, d:.3, g:.08, f:2400, f2:600, q:.8}),
+  die_ophan: t => { noise({t, d:.06, g:.08, type:'highpass', f:2500}); noise({t, a:.01, d:.14, g:.06, f:1800, f2:700, q:.8}); },
+  die_arch: t => { tone({t, f:70, f2:38, d:1.2, g:.3}); noise({t, a:.05, d:1.4, g:.12, type:'lowpass', f:900, f2:200}); },
   crumble: t => { for(let i = 0; i < 6; i++) noise({t:t + i * .09 + Math.random() * .05, d:.25, g:.22, type:'lowpass', f:400 - i * 30}); tone({t, f:60, f2:30, d:.8, g:.35}); },
   build: t => { for(let i = 0; i < 3; i++){ noise({t:t + i * .11, d:.05, g:.25, f:1800, q:3}); tone({t:t + i * .11, f:420, f2:300, d:.06, g:.12}); } tone({t:t + .36, f:mtof(74), d:.6, g:.08}); tone({t:t + .44, f:mtof(81), d:.8, g:.07}); },
   raise: t => { for(let i = 0; i < 4; i++){ noise({t:t + i * .1, d:.06, g:.25, f:1200 + i * 200, q:3}); tone({t:t + i * .1, f:300 + i * 40, d:.07, g:.12}); } [62, 66, 69, 74].forEach((m, i) => tone({t:t + .45 + i * .08, type:'triangle', f:mtof(m), d:.7, g:.07, lp:3000})); },
@@ -1934,10 +1934,10 @@ Object.assign(SFX, {
   heal: t => [74, 78, 81].forEach((m, i) => tone({t:t + i * .05, f:mtof(m + 12), a:.03, d:.4, g:.025})),
   tap: t => { noise({t, d:.03, g:.1, f:2500, q:4}); tone({t, f:700, f2:500, d:.03, g:.035}); },
   die_watcher: t => SFX.die_cherub(t),
-  die_guard: t => { noise({t, d:.12, g:.12, type:'highpass', f:2500}); chime(pick([[81, 78, 74], [78, 74, 69]]), t, .08, .07, .8); },
-  die_herald: t => chime(pick([[86, 90, 93], [93, 98, 102]]), t, .05, .06, .6),
+  die_guard: t => { noise({t, d:.12, g:.12, type:'highpass', f:2500}); tone({t, f:140, f2:70, d:.15, g:.1}); },
+  die_herald: t => noise({t, a:.01, d:.14, g:.06, f:1800, f2:700, q:.8}),
   die_throne: t => SFX.die_ophan(t),
-  die_virtue: t => chime(pick([[90, 93, 98], [98, 93, 90]]), t, .09, .05, 1),
+  die_virtue: t => noise({t, a:.01, d:.14, g:.06, f:1800, f2:700, q:.8}),
 });
 Object.assign(GAP, {net:.1, cannon:.1, holy:.1, zap:.1, heal:.3, tap:.25, shield:.08, thunder:.2, die_watcher:.12, die_guard:.15, die_herald:.12, die_throne:.2, die_virtue:.2});
 
