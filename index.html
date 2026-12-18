@@ -12,7 +12,7 @@ body{font:13px/1.35 'Pixelify Sans',monospace;overflow-x:clip;-webkit-font-smoot
 .field,.town{border:1px solid var(--ink);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:0}
 #gwrap{position:relative;flex:1;min-height:260px}
 #game{position:absolute;inset:0}
-#game canvas{image-rendering:pixelated}
+#game canvas{image-rendering:pixelated;background:var(--bg) url("./eclipse.png") center top / cover no-repeat}
 #hudT{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:400 13px/1.4 Silkscreen,monospace;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 3px var(--bg)}
 #hudT .u{border-bottom:3px double var(--ink);padding-bottom:2px}
 #boss{position:absolute;top:24px;left:8px;right:8px;pointer-events:none;font-size:11px;background:rgba(221,183,135,.88);padding:3px 4px;border:1px solid var(--ink)}
@@ -883,6 +883,14 @@ class Field extends Phaser.Scene {
     this.gf = this.add.rectangle(TX, G + 60, 1000, 120, 0xddb787).setDepth(-5);
     this.gl = this.add.rectangle(TX, G + .5, 1000, 1, 0x1f130c).setDepth(-5);
     this.deco = [[-46, 'hut'], [-62, 'cypress'], [-68, 'cypress'], [50, 'hut'], [66, 'cypress'], [-104, 'hut'], [108, 'hut']].map(([o, k]) => [this.add.image(TX + o, G, k).setOrigin(.5, 1).setScale(k === 'cypress' ? 1 / RS : 1).setDepth(-4), o]);
+    // Preserve the procedural landscape until the full-resolution engraving is available.
+    const landscape = new Image();
+    landscape.onload = () => {
+
+      for(const layer of [this.sky, this.hsun, this.ridges, this.horizon, ...this.deco.map(([sprite]) => sprite)]) layer.setVisible(false);
+    };
+    landscape.src = './eclipse.png';
+    this.events.once('shutdown', () => { landscape.onload = null; });
     this.towerImg = this.add.image(TX, G, 'spark').setOrigin(.5, 1).setDepth(1);
     this.defs = this.add.container(0, 0).setDepth(2);
     this.ind = this.add.graphics().setDepth(3);
@@ -1246,7 +1254,7 @@ function start(data){
     const want = () => { const el = $('#gwrap'), w = el.clientWidth, h = el.clientHeight; return w && h ? Math.max(240, Math.min(480, Math.round(400 * w / h / 2) * 2)) : GW; };
     { const el = $('#gwrap'); RS = Math.max(1, Math.min(3, Math.round((el.clientHeight || 600) * (window.devicePixelRatio || 1) / 400))); }
     GW = want(); TX = GW / 2;
-    const game = new Phaser.Game({type:Phaser.AUTO, parent:'game', pixelArt:true, backgroundColor:'#ddb787',
+    const game = new Phaser.Game({type:Phaser.AUTO, parent:'game', pixelArt:true, transparent:true,
       scale:{mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH, width:GW * RS, height:400 * RS}, scene:Field});
     new ResizeObserver(() => { const ng = want(); if(ng === GW) return; GW = ng; TX = GW / 2; game.scale.setGameSize(GW * RS, 400 * RS); SC && SC.cameras.main.setOrigin(0, 0).setZoom(RS); SC && SC.layout(); }).observe($('#gwrap'));
   } else $('#game').textContent = 'The game engine could not load. Check your connection and reload.';
