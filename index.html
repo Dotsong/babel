@@ -221,35 +221,35 @@ const shuffle = a => { for(let i = a.length - 1; i > 0; i--){ const j = Math.flo
 
 const capOf = l => 2 + 3 * l;
 const BLD = [
-  {id:'barracks', name:'Barracks', max:5, cost:l => ({gold:30 + 30 * l}), desc:l => `Archers and netters. Room for ${capOf(l)} defenders${l > 1 ? `, rangers +${(l - 1) * 10}%` : ''}.`},
-  {id:'foundry', name:'Foundry', max:5, cost:l => ({gold:60 + 45 * l, aether:l}), desc:l => `Ballistae and piercing cannons${l > 1 ? `, siege +${(l - 1) * 15}%` : ''}.`},
-  {id:'masons', name:"Masons' hall", max:5, cost:l => ({gold:50 + 40 * l}), desc:l => `Room for ${l} worker${l > 1 ? 's' : ''}, floors +${l * 15}% health, storm spires.`},
-  {id:'temple', name:'Temple', max:5, cost:l => ({gold:70 + 50 * l, aether:1 + l}), desc:l => `Inquisitors and Smite (${25 + 15 * l} damage to every angel)${l > 1 ? `, sanctum +${(l - 1) * 10}%` : ''}.`},
+  {id:'barracks', name:'Barracks', max:5, cost:l => ({gold:40 + 35 * l}), desc:l => `Archers and netters. Room for ${capOf(l)} defenders${l > 1 ? `, rangers +${(l - 1) * 10}%` : ''}.`},
+  {id:'foundry', name:'Foundry', max:5, cost:l => ({gold:80 + 50 * l, aether:1 + l}), desc:l => `Ballistae and piercing cannons${l > 1 ? `, siege +${(l - 1) * 15}%` : ''}.`},
+  {id:'masons', name:"Masons' hall", max:5, cost:l => ({gold:60 + 50 * l}), desc:l => `Room for ${l} worker${l > 1 ? 's' : ''}, floors +${l * 15}% health, storm spires.`},
+  {id:'temple', name:'Temple', max:5, cost:l => ({gold:120 + 80 * l, aether:2 + l}), desc:l => `Inquisitors and Smite (${25 + 15 * l} damage to every angel)${l > 1 ? `, sanctum +${(l - 1) * 10}%` : ''}.`},
 ];
 const DEF = {
-  archer:{name:'Archer', cost:15, need:'barracks', spec:'rangers', range:110, dmg:4, rate:650, proj:'arrow', spd:560},
-  netter:{name:'Netter', cost:25, need:'barracks', spec:'rangers', range:100, dmg:1, rate:1500, proj:'net', spd:380},
-  ballista:{name:'Ballista', cost:35, need:'foundry', spec:'siege', range:160, dmg:18, rate:1800, proj:'bolt', spd:720},
-  cannon:{name:'Piercing cannon', cost:45, need:'foundry', spec:'siege', range:140, dmg:14, rate:2000, proj:'ball', spd:520},
-  inquisitor:{name:'Inquisitor', cost:50, need:'temple', spec:'sanctum', range:120, dmg:6, rate:1200, proj:'holy', spd:450},
-  spire:{name:'Storm spire', cost:80, need:'masons', spec:'sanctum', range:240, dmg:30, rate:1500, proj:'zap'},
+  archer:{name:'Archer', cost:20, need:'barracks', spec:'rangers', range:110, dmg:4, rate:650, proj:'arrow', spd:560},
+  netter:{name:'Netter', cost:30, need:'barracks', spec:'rangers', range:100, dmg:1, rate:1500, proj:'net', spd:380},
+  ballista:{name:'Ballista', cost:45, need:'foundry', spec:'siege', range:160, dmg:18, rate:1800, proj:'bolt', spd:720},
+  cannon:{name:'Piercing cannon', cost:55, need:'foundry', spec:'siege', range:140, dmg:14, rate:2000, proj:'ball', spd:520},
+  inquisitor:{name:'Inquisitor', cost:60, need:'temple', spec:'sanctum', range:120, dmg:6, rate:1200, proj:'holy', spd:450},
+  spire:{name:'Storm spire', cost:100, need:'masons', spec:'sanctum', range:240, dmg:30, rate:1500, proj:'zap'},
 };
 const SND = {archer:'arrow', netter:'net', ballista:'bolt', cannon:'cannon', inquisitor:'holy'};
 const SPECS = {rangers:{name:'Rangers', col:'#7cc04a', what:'archers, netters'}, siege:{name:'Siege', col:'#ff7a2f', what:'ballistae, cannons'}, sanctum:{name:'Sanctum', col:'#8fb0ff', what:'inquisitors, spires'}};
-const FUP = [{slots:3, bonus:0, cost:0, name:'Basic'}, {slots:4, bonus:.25, cost:35, name:'Level I'}, {slots:5, bonus:.5, cost:80, name:'Level II'}, {slots:6, bonus:.75, cost:145, name:'Level III'}];
+const FUP = [{slots:3, bonus:0, cost:0, name:'Basic'}, {slots:4, bonus:.25, cost:50, name:'Level I'}, {slots:5, bonus:.5, cost:120, name:'Level II'}, {slots:6, bonus:.75, cost:220, name:'Level III'}];
 const TGT = {nearest:'Nearest', strongest:'Strongest', fastest:'Fastest'};
 const ANG = {
-  watcher:{name:'Watcher', hp:8, spd:30, dps:3, gold:2, pref:'top', info:'Basic continuous attacker. Goes for the upper floors.'},
-  guard:{name:'Guard', hp:40, spd:20, dps:7, gold:5, pref:'mid', info:'Armoured Judgment attacker that hammers the middle floors.'},
-  herald:{name:'Herald', hp:18, spd:24, dps:5, gold:4, pref:'any', dash:3, info:'Dashes at triple speed halfway down. Netters stop the dash and slow it.'},
-  throne:{name:'Throne', hp:50, spd:14, dps:9, gold:6, pref:'low', shield:true, info:'Its shield absorbs the first hit. Piercing cannons break it and still deal damage. Attacks the foundations.'},
-  virtue:{name:'Virtue', hp:26, spd:20, dps:1.5, gold:6, pref:'top', heal:6, stand:80, info:'Hangs back and heals wounded angels. Inquisitors silence it for a few seconds.'},
-  arch:{name:'Archangel', hp:700, spd:6, dps:0, gold:60, pref:'top', info:'Every fifth Judgment. Calls lightning on your floors and enrages at half health. If it lands on Babel, the Judgment is lost. Storm spires strike it and weaken its lightning.'},
+  watcher:{name:'Watcher', hp:8, spd:30, dps:3, gold:1, pref:'top', info:'Basic continuous attacker. Goes for the upper floors.'},
+  guard:{name:'Guard', hp:40, spd:20, dps:7, gold:4, pref:'mid', info:'Armoured Judgment attacker that hammers the middle floors.'},
+  herald:{name:'Herald', hp:18, spd:24, dps:5, gold:3, pref:'any', dash:3, info:'Dashes at triple speed halfway down. Netters stop the dash and slow it.'},
+  throne:{name:'Throne', hp:50, spd:14, dps:9, gold:5, pref:'low', shield:true, info:'Its shield absorbs the first hit. Piercing cannons break it and still deal damage. Attacks the foundations.'},
+  virtue:{name:'Virtue', hp:26, spd:20, dps:1.5, gold:5, pref:'top', heal:6, stand:80, info:'Hangs back and heals wounded angels. Inquisitors silence it for a few seconds.'},
+  arch:{name:'Archangel', hp:420, spd:6, dps:0, gold:40, pref:'top', info:'Every fifth Judgment. Calls lightning on your floors and enrages at half health. If it lands on Babel, the Judgment is lost. Storm spires strike it and weaken its lightning.'},
 };
 
 let S, R, SC = null;
 const mkF = def => ({hp:0, lvl:0, spec:null, tgt:'nearest', def, dead:false, rb:0});
-const fresh = () => ({v:3, gold:40, aether:0, wave:1, fallen:0, floors:[mkF([]), mkF(['archer']), mkF(['archer'])], b:{barracks:1, foundry:0, masons:0, temple:0}, damaged:{}, workers:0, grow:0});
+const fresh = () => ({v:3, gold:30, aether:0, tithe:8, wave:1, fallen:0, floors:[mkF([]), mkF(['archer']), mkF(['archer'])], b:{barracks:1, foundry:0, masons:0, temple:0}, damaged:{}, workers:0, grow:0});
 const lvl = id => S.damaged[id] ? 0 : S.b[id];
 const nF = () => S.floors.length;
 const cap = () => capOf(lvl('barracks'));
@@ -266,10 +266,11 @@ const costTxt = c => Object.entries(c).filter(([, v]) => v).map(([k, v]) => v + 
 const gc = c => `data-g="${c.gold || 0}" data-a="${c.aether || 0}"`;
 const can = c => S.gold >= (c.gold || 0) && S.aether >= (c.aether || 0);
 const pay = c => { S.gold -= c.gold || 0; S.aether -= c.aether || 0; };
-const ascCost = () => ({gold:40 + 25 * (nF() - 3), aether:1 + Math.floor(Math.max(0, nF() - 3) / 2)});
+const ascCost = () => ({gold:60 + 40 * (nF() - 3) + 10 * (nF() - 3) ** 2, aether:1 + Math.floor(Math.max(0, nF() - 3) / 2)});
 const canAscend = () => nF() < 2 + S.wave;
 const waveComp = n => ({watcher:4 + 2 * n, guard:2 + n, herald:n >= 2 ? 1 + Math.floor(n * .8) : 0, throne:n >= 3 ? Math.floor(n / 2) : 0, virtue:n >= 4 ? Math.floor((n - 2) / 2) : 0, arch:n % 5 === 0 ? 1 : 0});
-const waveReward = n => ({gold:20 + 10 * n, aether:1 + Math.floor(n / 3)});
+const waveReward = n => ({gold:30 + 10 * n, aether:n % 5 === 0 ? 2 : 1});
+const titheOf = n => 10 + 2 * n;
 const spireCount = () => S.floors.reduce((n, f) => n + (f.dead ? 0 : f.def.filter(k => k === 'spire').length), 0);
 const freeSlot = () => { for(let i = nF() - 1; i >= 0; i--){ const f = S.floors[i]; if(openAt(i) >= 0) return i; } return -1; };
 function dmgMult(i, k){
@@ -288,7 +289,7 @@ function loadState(d){
   const f = fresh();
   if(!s) return f;
   if(s.v === 3){
-    f.gold = +s.gold || 0; f.aether = +s.aether || 0; f.wave = s.wave || 1; f.fallen = s.fallen || 0; f.workers = s.workers || 0; f.grow = +s.grow || 0;
+    f.gold = +s.gold || 0; f.aether = +s.aether || 0; f.wave = s.wave || 1; f.fallen = s.fallen || 0; f.workers = s.workers || 0; f.grow = +s.grow || 0; f.tithe = s.tithe != null ? Math.max(0, +s.tithe || 0) : titheOf(f.wave);
     for(const b of BLD) f.b[b.id] = Math.min(b.max, Math.max(0, (s.b || {})[b.id] || 0));
     for(const id in s.damaged || {}) if(f.b[id] !== undefined) f.damaged[id] = true;
     if(Array.isArray(s.floors) && s.floors.length) f.floors = s.floors.map(x => ({hp:+x.hp || 0, lvl:Math.min(3, Math.max(0, x.lvl || 0)), spec:SPECS[x.spec] ? x.spec : null, tgt:TGT[x.tgt] ? x.tgt : 'nearest', def:(x.def || []).map(k => DEF[k] ? k : null), dead:!!x.dead, rb:+x.rb || 0}));
@@ -318,7 +319,7 @@ const backBtn = '<button type="button" class="back" data-open="home">‹ Lower C
 function cardHome(){
   const dmg = Object.keys(S.damaged);
   let h = `<div class="ch"><h3>Lower City</h3><span>City level ${cityLvl()}</span></div>`;
-  if(dmg.length) h += `<div class="alert"><span>Damaged: ${dmg.map(id => BLD.find(b => b.id === id).name).join(', ')}. Disabled until repaired.</span><button type="button" class="big" data-act="repairTown" data-g="15"><span>Repair the town</span><span class="cost">15 gold</span></button></div>`;
+  if(dmg.length) h += `<div class="alert"><span>Damaged: ${dmg.map(id => BLD.find(b => b.id === id).name).join(', ')}. Disabled until repaired.</span><button type="button" class="big" data-act="repairTown" data-g="20"><span>Repair the town</span><span class="cost">20 gold</span></button></div>`;
   h += '<div class="tiles">' + BLD.map(b => {
     const l = S.b[b.id], dm = S.damaged[b.id], c = l < b.max ? b.cost(l) : null, nm = b.id === 'temple' && !l ? 'Shrine' : b.name;
     return `<button type="button" class="tile${dm ? ' dmg' : ''}" data-open="bld:${b.id}"${c ? ` data-rg="${c.gold || 0}" data-ra="${c.aether || 0}"` : ''}><b>${nm}</b><span>${dm ? 'Damaged' : l ? 'Level ' + l : b.id === 'temple' ? 'Hidden' : 'Empty lot'}</span><em>${l ? 'Upgrade' : 'Build'} ready</em></button>`;
@@ -331,7 +332,7 @@ function cardBld(id){
   const b = BLD.find(x => x.id === id), l = S.b[id], dm = S.damaged[id], c = l < b.max ? b.cost(l) : null, secret = id === 'temple' && !l;
   let h = backBtn + `<div class="ch"><h3>${secret ? 'The hidden shrine' : b.name}</h3><span>${dm ? 'Damaged' : l ? 'Level ' + l + ' of ' + b.max : 'Not built'}</span></div>`;
   h += `<p>${secret ? 'A handful of the faithful keep a secret shrine beneath the street. Raise it into a Temple to unlock Inquisitors and Smite.' : b.desc(Math.max(1, l))}</p>`;
-  if(dm) h += costBtn('repairTown', 'Repair the town', {gold:15});
+  if(dm) h += costBtn('repairTown', 'Repair the town', {gold:20});
   else if(c) h += costBtn('bup', l ? 'Upgrade to level ' + (l + 1) : secret ? 'Raise the Temple' : 'Build the ' + b.name, c, `data-id="${id}"`);
   else h += '<p class="note2">Fully upgraded.</p>';
   const trains = Object.entries(DEF).filter(([, d]) => d.need === id), on = l && !dm;
@@ -341,7 +342,7 @@ function cardBld(id){
     if(on && freeSlot() >= 0) h += `<button type="button" class="big alt" data-open="floor:${freeSlot()}"><span>Open a floor with a free slot</span><span class="cost">F${freeSlot() + 1}</span></button>`;
   }
   if(id === 'barracks') h += `<p class="note2">Recruitment room: ${deployed()} of ${cap()} defenders.</p>`;
-  if(id === 'masons' && on) h += `<h4>Workers</h4><p class="note2">${Math.min(S.workers, S.b.masons)} of ${S.b.masons} hired. They repair floors in combat and rebuild ruins between Judgments.</p>` + costBtn('worker', 'Hire a worker', {gold:30}, '', S.workers >= S.b.masons);
+  if(id === 'masons' && on) h += `<h4>Workers</h4><p class="note2">${Math.min(S.workers, S.b.masons)} of ${S.b.masons} hired. They repair floors in combat and rebuild ruins between Judgments.</p>` + costBtn('worker', 'Hire a worker', {gold:40}, '', S.workers >= S.b.masons);
   if(id === 'temple' && on) h += `<p class="note2">Smite deals ${25 + 15 * l} damage to every angel in view, every 25 seconds. Its button is under the battlefield.</p>`;
   return h;
 }
@@ -350,7 +351,7 @@ function cardFloor(c){
   let h = backBtn + '<div class="fchips">' + S.floors.map((g, j) => `<button type="button" class="chip${j === i ? ' on' : ''}${g.dead ? ' dead' : ''}" data-open="floor:${j}">F${j + 1}</button>`).reverse().join('') + '</div>';
   h += `<div class="ch"><h3>Floor ${i + 1}</h3><span>${FUP[f.lvl].name}${f.spec ? ' · ' + SPECS[f.spec].name : ''}</span></div>`;
   h += `<div class="hpbig"><span class="hp"><i id="hp${i}"></i></span><b id="hpt${i}"></b></div><div class="row2">`;
-  h += f.dead ? costBtn('rebuild', 'Rebuild', {gold:18}, `data-i="${i}"`) : costBtn('mend', 'Mend +25', {gold:8}, `data-i="${i}"`, f.hp >= m - .5);
+  h += f.dead ? costBtn('rebuild', 'Rebuild', {gold:30}, `data-i="${i}"`) : costBtn('mend', 'Mend +25', {gold:12}, `data-i="${i}"`, f.hp >= m - .5);
   if(f.lvl < 3 && !f.dead){ const u = FUP[f.lvl + 1]; h += costBtn('fup', `${u.name}: ${u.slots} slots, +${u.bonus * 100}%`, {gold:u.cost}, `data-i="${i}"`); }
   h += '</div>';
   if(f.dead && f.rb > 0) h += `<p class="note2">Masons have rebuilt ${Math.round(f.rb / 12 * 100)}%.</p>`;
@@ -395,7 +396,7 @@ function openCard(c){ R.card = c; renderCard(); refresh(); $('#card').scrollTop 
 function renderPreview(){
   const n = S.wave, c = waveComp(n), r = waveReward(n);
   const parts = Object.entries(c).filter(([, v]) => v).map(([k, v]) => k === 'arch' ? 'an Archangel' : v + ' ' + ANG[k].name.toLowerCase() + (v === 1 ? '' : 's'));
-  $('#preview').textContent = `Judgment ${n}: ${parts.join(', ')}. Reward: ${r.gold} gold, ${r.aether} aether. Lost if every floor falls${c.arch ? ' or the Archangel lands' : ''}.`;
+  $('#preview').textContent = `Judgment ${n}: ${parts.join(', ')}. Reward: ${r.gold} gold, ${r.aether} aether. Lost if every floor falls${c.arch ? ' or the Archangel lands' : ''}. Stragglers: ${Math.floor(S.tithe)} of ${titheOf(n)} gold to earn (refills slowly).`;
 }
 function renderGuide(s){ renderCard(); }
 function refresh(){
@@ -410,6 +411,7 @@ function refresh(){
   $('#hudL').innerHTML = '<span class="u">Babel</span> · Judgment ' + S.wave; $('#hudR').textContent = Math.floor(S.fallen) + ' fallen';
   const wb = $('#wave');
   if(R.wave.active){ const left = R.wave.queue.length + R.angels.filter(a => a.wave && a.alive).length; wb.disabled = true; wb.textContent = `Judgment ${S.wave}: ${left} left`; }
+  else if(!al){ wb.disabled = true; wb.textContent = 'Rebuild a floor first'; }
   else { wb.disabled = false; wb.textContent = `Call Judgment ${S.wave}`; }
   const ab = $('#ability'), tl = lvl('temple');
   if(!tl){ ab.disabled = true; ab.textContent = 'Smite (build a temple)'; }
@@ -452,11 +454,11 @@ function act(a, d){
     case 'mv': moveDef(i, +d.k, d.to); if(R.card) R.card.slot = null; break;
     case 'tgt': { const f = S.floors[i]; if(!f || !TGT[d.v]) return; f.tgt = d.v; play('click'); break; }
     case 'spec': { const f = S.floors[i]; if(!f || f.lvl < 1) return; f.spec = SPECS[d.v] ? d.v : null; play('click'); log(`Floor ${i + 1} ${f.spec ? 'specialised: ' + SPECS[f.spec].name : 'no longer specialised'}.`); break; }
-    case 'worker': if(S.workers >= S.b.masons || S.gold < 30) return; S.gold -= 30; S.workers++; play('mount'); log('A mason joins the scaffolding.'); break;
-    case 'repairTown': if(S.gold < 15) return; S.gold -= 15; S.damaged = {}; play('build'); log('The Lower City is repaired.'); break;
+    case 'worker': if(S.workers >= S.b.masons || S.gold < 40) return; S.gold -= 40; S.workers++; play('mount'); log('A mason joins the scaffolding.'); break;
+    case 'repairTown': if(S.gold < 20) return; S.gold -= 20; S.damaged = {}; play('build'); log('The Lower City is repaired.'); break;
     case 'ascend': { const c = ascCost(); if(!canAscend() || !can(c)) return; pay(c); S.floors.push(mkF([])); S.floors[nF() - 1].hp = maxHP(nF() - 1); play('raise'); log(`Babel ascends to floor ${nF()}.`); break; }
-    case 'mend': { const f = S.floors[i]; if(!f || f.dead || S.gold < 8 || f.hp >= maxHP(i)) return; S.gold -= 8; f.hp = Math.min(maxHP(i), f.hp + 25); play('build'); break; }
-    case 'rebuild': { const f = S.floors[i]; if(!f || !f.dead || S.gold < 18) return; S.gold -= 18; f.dead = false; f.rb = 0; f.hp = maxHP(i); play('build'); log(`Floor ${i + 1} rebuilt.`); break; }
+    case 'mend': { const f = S.floors[i]; if(!f || f.dead || S.gold < 12 || f.hp >= maxHP(i)) return; S.gold -= 12; f.hp = Math.min(maxHP(i), f.hp + 25); play('build'); break; }
+    case 'rebuild': { const f = S.floors[i]; if(!f || !f.dead || S.gold < 30) return; S.gold -= 30; f.dead = false; f.rb = 0; f.hp = maxHP(i); play('build'); log(`Floor ${i + 1} rebuilt.`); break; }
     case 'fup': { const f = S.floors[i]; if(!f || f.lvl >= 3 || f.dead) return; const c = FUP[f.lvl + 1].cost; if(S.gold < c) return; const old = maxHP(i); S.gold -= c; f.lvl++; f.hp += maxHP(i) - old; play('raise'); log(`Floor ${i + 1} upgraded to ${FUP[f.lvl].name}.`); break; }
     default: return;
   }
@@ -522,7 +524,7 @@ $('#ascend').addEventListener('click', () => act('ascend', {}));
   card.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);
 })();
 $('#wave').addEventListener('click', () => {
-  if(R.wave.active || !SC) return;
+  if(R.wave.active || !SC || !alive().length) return;
   const c = waveComp(S.wave), q = [];
   for(const k of ['watcher', 'guard', 'herald', 'throne', 'virtue']) for(let i = 0; i < c[k]; i++) q.push(k);
   shuffle(q); if(c.arch) q.push('arch');
@@ -1528,7 +1530,7 @@ class Field extends Phaser.Scene {
     const x = p.worldX, y = p.worldY;
     let best = null, bd = 16;
     for(const a of R.angels){ if(!a.alive) continue; const d = Math.hypot(a.spr.x - x, a.spr.y - y) - (a.type === 'arch' ? 12 : 0); if(d < bd){ bd = d; best = a; } }
-    if(best){ this.applyHit(best, 3 + S.wave * .5, 'click'); this.burst(x, y, 4, 14); return; }
+    if(best){ this.applyHit(best, 2 + S.wave * .3, 'click'); this.burst(x, y, 4, 14); return; }
     // Pick up a defender standing in a window.
     for(let i = 0; i < nF(); i++){
       if(S.floors[i].dead) continue;
@@ -1586,8 +1588,8 @@ class Field extends Phaser.Scene {
   }
   spawn(type, wave){
     const d = ANG[type], cam = this.cameras.main, n = S.wave;
-    let hp = d.hp * (wave ? 1 + .14 * (n - 1) : 1 + .04 * Math.max(0, nF() - 3));
-    if(type === 'arch') hp = d.hp * (1 + .3 * (n / 5 - 1));
+    let hp = d.hp * (wave ? 1 + .12 * (n - 1) + .015 * (n - 1) ** 2 : 1 + .06 * (n - 1) + .04 * Math.max(0, nF() - 3));
+    if(type === 'arch') hp = d.hp * (1 + .6 * (n / 5 - 1));
     const x = 16 + Math.random() * (GW - 32), spr = this.add.image(x, cam.scrollY - 24, type + '0').setScale(FIG).setDepth(5);
     const a = {type, d, spr, hp, max:hp, wave, ph:Math.random() * 6, alive:true, side:x < TX ? -1 : 1, tf:-1, shield:!!d.shield, slow:0, silence:0, noDash:false, dashing:false, startDist:0, healT:2, boltT:6, enraged:false, flash:false, v:d.spd};
     if(type==='herald')spr.setFlipX(x>TX);
@@ -1609,7 +1611,9 @@ class Field extends Phaser.Scene {
     a.alive = false;
     if(a === R.wave.boss) R.wave.boss = null;
     if(ascend){ this.tweens.add({targets:a.spr, y:a.spr.y - 240, alpha:0, duration:1200, onComplete:() => a.spr.destroy()}); return; }
-    S.gold += a.d.gold * (a.wave ? 1 + .1 * (S.wave - 1) : 1); S.fallen++;
+    if(a.wave) S.gold += a.d.gold;
+    else if(S.tithe >= 1){ const g = Math.min(Math.floor(S.tithe), a.d.gold); S.gold += g; S.tithe -= g; renderPreview(); if(S.tithe < 1 && !R.dry){ R.dry = true; log('The stragglers carry no more gold for now. Their tithe trickles back slowly.'); } }
+    S.fallen++;
     play('die_' + a.type);
     this.burst(a.spr.x, a.spr.y, a.type === 'arch' ? 16 : 6, a.type === 'arch' ? 40 : 20, true);
     if(a.type === 'arch'){ log('The Archangel falls!'); this.cameras.main.flash(400, 255, 255, 255); }
@@ -1668,7 +1672,7 @@ class Field extends Phaser.Scene {
   }
   winWave(){
     const n = S.wave, r = waveReward(n);
-    S.gold += r.gold; S.aether += r.aether; S.wave++;
+    S.gold += r.gold; S.aether += r.aether; S.wave++; S.tithe = titheOf(S.wave); R.dry = false;
     R.wave = {active:false, queue:[], t:0, boss:null};
     play('win'); this.cameras.main.flash(300, 242, 193, 78);
     log(`Judgment ${n} survived: +${r.gold} gold, +${r.aether} aether. Babel may now rise to floor ${2 + S.wave}.`);
@@ -1677,12 +1681,13 @@ class Field extends Phaser.Scene {
   defeat(reason){
     if(!R.wave.active) return;
     const n = S.wave;
-    R.wave = {active:false, queue:[], t:0, boss:null};
+    S.tithe = titheOf(n); R.dry = false; R.wave = {active:false, queue:[], t:0, boss:null};
+    if(!alive().length){ const f0 = S.floors[0]; f0.dead = false; f0.rb = 0; f0.hp = Math.round(maxHP(0) * .5); }
     const all = []; S.floors.forEach((f, i) => f.def.forEach((k, s) => k && all.push([i, s])));
     shuffle(all);
-    const lost = all.slice(0, Math.floor(all.length / 2));
+    const lost = all.slice(0, Math.floor(all.length / 4));
     lost.forEach(([i, s]) => S.floors[i].def[s] = null);
-    const hit = shuffle(BLD.filter(b => S.b[b.id] > 0 && !S.damaged[b.id])).slice(0, 1 + (Math.random() < .5 ? 1 : 0));
+    const hit = shuffle(BLD.filter(b => S.b[b.id] > 0 && !S.damaged[b.id])).slice(0, 1);
     hit.forEach(b => S.damaged[b.id] = true);
     R.angels.forEach(a => this.kill(a, true));
     play('fail'); this.cameras.main.shake(500, .02); this.cameras.main.flash(400, 255, 60, 60);
@@ -1781,6 +1786,7 @@ class Field extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000, cam = this.cameras.main, top = G - nF() * FH;
     cam.scrollY += (Math.min(0, top - 230) - cam.scrollY) * Math.min(1, dt * 3);
     this.clouds.forEach(c => { c.x += c.getData('v') * dt; if(c.x > GW) c.x = -c.width; });
+    if(!R.wave.active && S.tithe < titheOf(S.wave)){ const was = Math.floor(S.tithe); S.tithe = Math.min(titheOf(S.wave), S.tithe + dt / 8); if(Math.floor(S.tithe) !== was) renderPreview(); }
     R.trickle -= dt;
     if(R.trickle <= 0){ R.trickle = Math.max(1.1, 2.6 - (S.wave - 1) * .08) * (R.wave.active ? 1.8 : 1); this.spawn(S.wave >= 4 && Math.random() < .12 ? 'herald' : 'watcher', false); }
     if(R.wave.active){

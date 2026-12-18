@@ -6,9 +6,10 @@ Built with [Phaser 3](https://phaser.io). Open `index.html` in a browser (Phaser
 
 ## Gameplay
 
-- **Endless watch:** Watchers attack continuously and drop gold. Automatic defenders fire on their own; you can also click angels to strike them.
+- **Endless watch:** Watchers attack continuously. Between Judgments the stragglers only carry a small tithe of gold (10 + 2 per Judgment), which refills by about 1 gold every 8 seconds, so waiting around earns little. Automatic defenders fire on their own; you can also click angels to strike them.
 - **Judgment waves:** call them when ready. Survive for gold and Aether, unlock the next tier and allow the tower to ascend. Every fifth Judgment brings an Archangel boss with lightning strikes, an enraged second phase, a boss bar and a lightning countdown.
-- **Defeat:** every floor destroyed or the Archangel lands. About half the deployed defenders are lost, one or two buildings are disabled until the town is repaired, and the Judgment doesn't advance. Upgrades, specialisations and workers are kept, and a permanent roof guard keeps earning gold.
+- **Economy:** gold comes mainly from Judgments (30 + 10 per Judgment) and from angels killed during them. Aether is 1 per Judgment, 2 on Archangel Judgments. Angel health grows faster than linearly with each Judgment, so the tower has to keep pace.
+- **Defeat:** every floor destroyed or the Archangel lands. A quarter of the deployed defenders are lost, one building is disabled until the town is repaired, and the Judgment doesn't advance. Upgrades, specialisations and workers are kept, and if every floor fell the foundations hold: the first floor is restored at half health. A Judgment can't be called with no floor standing.
 
 ## Enemies
 
