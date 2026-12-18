@@ -253,7 +253,10 @@ const fresh = () => ({v:3, gold:40, aether:0, wave:1, fallen:0, floors:[mkF([]),
 const lvl = id => S.damaged[id] ? 0 : S.b[id];
 const nF = () => S.floors.length;
 const cap = () => capOf(lvl('barracks'));
-const deployed = () => S.floors.reduce((n, f) => n + f.def.length, 0);
+const cnt = f => f.def.filter(Boolean).length;
+const openAt = (i, want) => { const f = S.floors[i]; if(!f || f.dead) return -1; if(want != null && want < slots(i) && !f.def[want]) return want; for(let k = 0; k < slots(i); k++) if(!f.def[k]) return k; return -1; };
+const putAt = (f, k, u) => { while(f.def.length < k) f.def.push(null); f.def[k] = u; };
+const deployed = () => S.floors.reduce((n, f) => n + cnt(f), 0);
 const cityLvl = () => BLD.reduce((n, b) => n + S.b[b.id], 0);
 const maxHP = i => Math.round((60 + 25 * S.floors[i].lvl) * (1 + .15 * lvl('masons')));
 const slots = i => FUP[S.floors[i].lvl].slots;
@@ -268,7 +271,7 @@ const canAscend = () => nF() < 2 + S.wave;
 const waveComp = n => ({watcher:4 + 2 * n, guard:2 + n, herald:n >= 2 ? 1 + Math.floor(n * .8) : 0, throne:n >= 3 ? Math.floor(n / 2) : 0, virtue:n >= 4 ? Math.floor((n - 2) / 2) : 0, arch:n % 5 === 0 ? 1 : 0});
 const waveReward = n => ({gold:20 + 10 * n, aether:1 + Math.floor(n / 3)});
 const spireCount = () => S.floors.reduce((n, f) => n + (f.dead ? 0 : f.def.filter(k => k === 'spire').length), 0);
-const freeSlot = () => { for(let i = nF() - 1; i >= 0; i--){ const f = S.floors[i]; if(!f.dead && f.def.length < slots(i)) return i; } return -1; };
+const freeSlot = () => { for(let i = nF() - 1; i >= 0; i--){ const f = S.floors[i]; if(openAt(i) >= 0) return i; } return -1; };
 function dmgMult(i, k){
   const f = S.floors[i], d = DEF[k];
   let m = (1 + FUP[f.lvl].bonus) * (f.spec === d.spec && f.lvl >= 1 ? 1.4 : 1);
@@ -288,7 +291,7 @@ function loadState(d){
     f.gold = +s.gold || 0; f.aether = +s.aether || 0; f.wave = s.wave || 1; f.fallen = s.fallen || 0; f.workers = s.workers || 0; f.grow = +s.grow || 0;
     for(const b of BLD) f.b[b.id] = Math.min(b.max, Math.max(0, (s.b || {})[b.id] || 0));
     for(const id in s.damaged || {}) if(f.b[id] !== undefined) f.damaged[id] = true;
-    if(Array.isArray(s.floors) && s.floors.length) f.floors = s.floors.map(x => ({hp:+x.hp || 0, lvl:Math.min(3, Math.max(0, x.lvl || 0)), spec:SPECS[x.spec] ? x.spec : null, tgt:TGT[x.tgt] ? x.tgt : 'nearest', def:(x.def || []).filter(k => DEF[k]), dead:!!x.dead, rb:+x.rb || 0}));
+    if(Array.isArray(s.floors) && s.floors.length) f.floors = s.floors.map(x => ({hp:+x.hp || 0, lvl:Math.min(3, Math.max(0, x.lvl || 0)), spec:SPECS[x.spec] ? x.spec : null, tgt:TGT[x.tgt] ? x.tgt : 'nearest', def:(x.def || []).map(k => DEF[k] ? k : null), dead:!!x.dead, rb:+x.rb || 0}));
   } else if(s.v === 2){
     const r = s.res || {}, ob = s.b || {};
     f.gold = Math.floor((r.brick || 0) + (r.bitumen || 0) * 1.5 + (r.feather || 0) * 5 + (r.halo || 0) * 10);
@@ -321,7 +324,7 @@ function cardHome(){
     return `<button type="button" class="tile${dm ? ' dmg' : ''}" data-open="bld:${b.id}"${c ? ` data-rg="${c.gold || 0}" data-ra="${c.aether || 0}"` : ''}><b>${nm}</b><span>${dm ? 'Damaged' : l ? 'Level ' + l : b.id === 'temple' ? 'Hidden' : 'Empty lot'}</span><em>${l ? 'Upgrade' : 'Build'} ready</em></button>`;
   }).join('') + '</div>';
   h += `<div class="ch"><h4>Tower</h4><span>${alive().length}/${nF()} standing · ${deployed()}/${cap()} defenders</span></div><div class="floors">`;
-  for(let i = nF() - 1; i >= 0; i--){ const f = S.floors[i], open = !f.dead && f.def.length < slots(i); h += `<button type="button" class="fbtn" data-open="floor:${i}"><b>F${i + 1}</b><span class="hp"><i id="hp${i}"></i></span><span>${f.dead ? 'Ruined' : f.def.length + '/' + slots(i) + ' defenders'}</span>${open ? '<em>+ free slot</em>' : ''}</button>`; }
+  for(let i = nF() - 1; i >= 0; i--){ const f = S.floors[i], open = openAt(i) >= 0; h += `<button type="button" class="fbtn" data-open="floor:${i}"><b>F${i + 1}</b><span class="hp"><i id="hp${i}"></i></span><span>${f.dead ? 'Ruined' : cnt(f) + '/' + slots(i) + ' defenders'}</span>${open ? '<em>+ free slot</em>' : ''}</button>`; }
   return h + '</div><p class="note2">Tap a building in the street or a floor on the tower to manage it.</p>';
 }
 function cardBld(id){
@@ -351,19 +354,19 @@ function cardFloor(c){
   if(f.lvl < 3 && !f.dead){ const u = FUP[f.lvl + 1]; h += costBtn('fup', `${u.name}: ${u.slots} slots, +${u.bonus * 100}%`, {gold:u.cost}, `data-i="${i}"`); }
   h += '</div>';
   if(f.dead && f.rb > 0) h += `<p class="note2">Masons have rebuilt ${Math.round(f.rb / 12 * 100)}%.</p>`;
-  h += `<h4>Defenders <span>${f.def.length}/${slots(i)}${f.dead ? ' · idle while ruined' : ''}</span></h4>${f.def.length && !f.dead ? '<p class="note2">Drag a defender onto another slot, or onto a floor tab above, to move it.</p>' : ''}<div class="slots">`;
+  h += `<h4>Defenders <span>${cnt(f)}/${slots(i)}${f.dead ? ' · idle while ruined' : ''}</span></h4>${cnt(f) && !f.dead ? '<p class="note2">Drag a defender onto another slot, or onto a floor tab above, to move it.</p>' : ''}<div class="slots">`;
   for(let k = 0; k < slots(i); k++){
     const u = f.def[k];
     h += u ? `<button type="button" class="slot${c.slot === k ? ' on' : ''}" data-slot="${k}" aria-pressed="${c.slot === k}"><canvas data-icon="${u}" width="28" height="32" aria-hidden="true"></canvas><span>${DEF[u].name}${f.spec && DEF[u].spec === f.spec ? ' +40%' : ''}</span></button>`
-           : `<button type="button" class="slot empty${c.rec ? ' on' : ''}" data-recruit="1" data-k="${k}"${f.dead ? ' disabled' : ''} aria-pressed="${!!c.rec}"><b>+</b><span>Recruit</span></button>`;
+           : `<button type="button" class="slot empty${c.rec === k ? ' on' : ''}" data-recruit="1" data-k="${k}"${f.dead ? ' disabled' : ''} aria-pressed="${c.rec === k}"><b>+</b><span>Recruit</span></button>`;
   }
   h += '</div>';
-  if(c.rec && !f.dead){
+  if(c.rec != null && c.rec !== false && !f.dead && !f.def[c.rec]){
     const full = deployed() >= cap();
-    h += `<div class="pick"><p class="note2">${full ? `Recruitment is full (${deployed()}/${cap()}). Upgrade the Barracks for more room.` : 'Choose a defender for this slot.'}</p><div class="units">` + Object.entries(DEF).map(([k, d]) => { const ok = lvl(d.need) > 0; return `<button type="button" class="unit" data-act="recto" data-k="${k}" data-i="${i}" data-g="${d.cost}" data-lock="${!ok || full ? 1 : 0}"><canvas data-icon="${k}" width="28" height="32" aria-hidden="true"></canvas><div><b>${d.name} · ${d.cost} gold</b><span>${ok ? DEF_ROLE[k] : 'Needs the ' + BLD.find(b => b.id === d.need).name}</span></div></button>`; }).join('') + '</div></div>';
+    h += `<div class="pick"><p class="note2">${full ? `Recruitment is full (${deployed()}/${cap()}). Upgrade the Barracks for more room.` : 'Choose a defender for this slot.'}</p><div class="units">` + Object.entries(DEF).map(([k, d]) => { const ok = lvl(d.need) > 0; return `<button type="button" class="unit" data-act="recto" data-k="${k}" data-i="${i}" data-s="${c.rec}" data-g="${d.cost}" data-lock="${!ok || full ? 1 : 0}"><canvas data-icon="${k}" width="28" height="32" aria-hidden="true"></canvas><div><b>${d.name} · ${d.cost} gold</b><span>${ok ? DEF_ROLE[k] : 'Needs the ' + BLD.find(b => b.id === d.need).name}</span></div></button>`; }).join('') + '</div></div>';
   } else if(c.slot != null && f.def[c.slot]){
     const u = f.def[c.slot], opts = [];
-    for(let j = nF() - 1; j >= 0; j--){ const g = S.floors[j]; if(j === i || g.dead) continue; if(g.def.length < slots(j)) opts.push(`<button type="button" class="chip" data-act="mv" data-i="${i}" data-k="${c.slot}" data-to="${j}">F${j + 1} · free slot</button>`); else g.def.forEach((v, mm) => opts.push(`<button type="button" class="chip" data-act="mv" data-i="${i}" data-k="${c.slot}" data-to="${j}:${mm}">F${j + 1} · swap ${DEF[v].name}</button>`)); }
+    for(let j = nF() - 1; j >= 0; j--){ const g = S.floors[j]; if(j === i || g.dead) continue; if(openAt(j) >= 0) opts.push(`<button type="button" class="chip" data-act="mv" data-i="${i}" data-k="${c.slot}" data-to="${j}">F${j + 1} · free slot</button>`); else g.def.forEach((v, mm) => v && opts.push(`<button type="button" class="chip" data-act="mv" data-i="${i}" data-k="${c.slot}" data-to="${j}:${mm}">F${j + 1} · swap ${DEF[v].name}</button>`)); }
     h += `<div class="pick"><p><b>${DEF[u].name}</b> · ${DEF_ROLE[u]}</p><p class="note2">${opts.length ? 'Move it to another floor:' : 'No other floor to move to yet.'}</p><div class="fchips">${opts.join('')}</div></div>`;
   }
   h += `<h4>Target</h4><div class="seg">${Object.entries(TGT).map(([k, v]) => `<button type="button" data-act="tgt" data-i="${i}" data-v="${k}" class="${f.tgt === k ? 'on' : ''}" aria-pressed="${f.tgt === k}">${v}</button>`).join('')}</div>`;
@@ -416,33 +419,28 @@ function selectFloor(i){ openCard({t:'floor', i}); }
 function recruit(k){
   const d = DEF[k];
   if(!lvl(d.need) || deployed() >= cap() || S.gold < d.cost) return;
-  const sf = R.sel >= 0 && S.floors[R.sel] && !S.floors[R.sel].dead && S.floors[R.sel].def.length < slots(R.sel) ? R.sel : freeSlot();
+  const sf = R.sel >= 0 && S.floors[R.sel] && !S.floors[R.sel].dead && openAt(R.sel) >= 0 ? R.sel : freeSlot();
   if(sf < 0) return;
-  S.gold -= d.cost; S.floors[sf].def.push(k); play('mount'); log(`${d.name} posted to floor ${sf + 1}.`); changed(true);
+  S.gold -= d.cost; putAt(S.floors[sf], openAt(sf), k); play('mount'); log(`${d.name} posted to floor ${sf + 1}.`); changed(true);
 }
 function moveDef(i, k, target){
   const [j, m] = target.split(':').map(Number), src = S.floors[i], dst = S.floors[j];
   if(!src || !dst || dst.dead || !src.def[k]) return;
   const u = src.def[k];
-  if(isNaN(m)){ if(dst.def.length >= slots(j)) return; src.def.splice(k, 1); dst.def.push(u); log(`${DEF[u].name} moved to floor ${j + 1}.`); }
+  if(isNaN(m)){ const e = openAt(j); if(e < 0) return; src.def[k] = null; putAt(dst, e, u); log(`${DEF[u].name} moved to floor ${j + 1}.`); }
   else { if(!dst.def[m]) return; const o = dst.def[m]; dst.def[m] = u; src.def[k] = o; log(`${DEF[u].name} swapped with a ${DEF[o].name.toLowerCase()} on floor ${j + 1}.`); }
   play('mount');
 }
 function placeDef(i, k, j, m){
   const src = S.floors[i], dst = S.floors[j];
   if(!src || !dst || dst.dead || !src.def[k]) return false;
-  const u = src.def[k];
-  if(m != null && m < dst.def.length){
-    if(i === j && m === k) return false;
-    const o = dst.def[m]; dst.def[m] = u; src.def[k] = o;
-    log(i === j ? `${DEF[u].name} swapped places with a ${DEF[o].name.toLowerCase()}.` : `${DEF[u].name} swapped with a ${DEF[o].name.toLowerCase()} on floor ${j + 1}.`);
-  } else if(i === j){
-    if(k === src.def.length - 1) return false;
-    src.def.splice(k, 1); src.def.push(u);
-  } else {
-    if(dst.def.length >= slots(j)) return false;
-    src.def.splice(k, 1); dst.def.push(u); log(`${DEF[u].name} moved to floor ${j + 1}.`);
-  }
+  if(i === j && m === k) return false;
+  if(m == null){ if(i === j) return false; m = openAt(j); if(m < 0) return false; }
+  if(m >= slots(j)) return false;
+  const u = src.def[k], o = dst.def[m] || null;
+  src.def[k] = o; putAt(dst, m, u);
+  if(o) log(i === j ? `${DEF[u].name} swapped places with a ${DEF[o].name.toLowerCase()}.` : `${DEF[u].name} swapped with a ${DEF[o].name.toLowerCase()} on floor ${j + 1}.`);
+  else if(i !== j) log(`${DEF[u].name} moved to floor ${j + 1}.`);
   play('mount'); return true;
 }
 function act(a, d){
@@ -450,7 +448,7 @@ function act(a, d){
   switch(a){
     case 'bup': { const b = BLD.find(x => x.id === d.id), l = S.b[b.id]; if(l >= b.max) return; const c = b.cost(l); if(!can(c)) return; pay(c); S.b[b.id]++; play('build'); log(`${b.name} ${S.b[b.id] > 1 ? 'upgraded to level ' + S.b[b.id] : 'built'}.`); break; }
     case 'rec': recruit(d.k); return;
-    case 'recto': { const k = d.k, dd = DEF[k], f = S.floors[i]; if(!f || f.dead || !lvl(dd.need) || deployed() >= cap() || S.gold < dd.cost || f.def.length >= slots(i)) return; S.gold -= dd.cost; f.def.push(k); play('mount'); log(`${dd.name} posted to floor ${i + 1}.`); if(R.card) R.card.rec = false; break; }
+    case 'recto': { const k = d.k, dd = DEF[k], f = S.floors[i]; if(!f || f.dead || !lvl(dd.need) || deployed() >= cap() || S.gold < dd.cost || openAt(i, d.s == null || d.s === '' ? null : +d.s) < 0) return; S.gold -= dd.cost; putAt(f, openAt(i, d.s == null || d.s === '' ? null : +d.s), k); play('mount'); log(`${dd.name} posted to floor ${i + 1}.`); if(R.card) R.card.rec = null; break; }
     case 'mv': moveDef(i, +d.k, d.to); if(R.card) R.card.slot = null; break;
     case 'tgt': { const f = S.floors[i]; if(!f || !TGT[d.v]) return; f.tgt = d.v; play('click'); break; }
     case 'spec': { const f = S.floors[i]; if(!f || f.lvl < 1) return; f.spec = SPECS[d.v] ? d.v : null; play('click'); log(`Floor ${i + 1} ${f.spec ? 'specialised: ' + SPECS[f.spec].name : 'no longer specialised'}.`); break; }
@@ -469,9 +467,9 @@ $('#town').addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if(o){ const [t, v] = o.dataset.open.split(':'); play('click'); openCard(t === 'home' ? null : t === 'bld' ? {t, id:v} : t === 'floor' ? {t, i:+v} : {t}); return; }
   const sl = e.target.closest('[data-slot]');
-  if(sl && R.card){ const k = +sl.dataset.slot; R.card.slot = R.card.slot === k ? null : k; R.card.rec = false; play('click'); renderCard(); refresh(); return; }
+  if(sl && R.card){ const k = +sl.dataset.slot; R.card.slot = R.card.slot === k ? null : k; R.card.rec = null; play('click'); renderCard(); refresh(); return; }
   const rc = e.target.closest('[data-recruit]');
-  if(rc && !rc.disabled && R.card){ R.card.rec = !R.card.rec; R.card.slot = null; play('click'); renderCard(); refresh(); return; }
+  if(rc && !rc.disabled && R.card){ const k = +rc.dataset.k; R.card.rec = R.card.rec === k ? null : k; R.card.slot = null; play('click'); renderCard(); refresh(); return; }
   const b = e.target.closest('button[data-act]'); if(!b || b.disabled) return;
   act(b.dataset.act, b.dataset);
 });
@@ -485,10 +483,10 @@ $('#ascend').addEventListener('click', () => act('ascend', {}));
   const resolve = t => {
     if(!t || !R.card || R.card.t !== 'floor') return null;
     const i = R.card.i;
-    if(t.classList.contains('chip')){ const j = +t.dataset.open.split(':')[1]; const g = S.floors[j]; return {j, m:null, ok:j !== i && !g.dead && g.def.length < slots(j)}; }
+    if(t.classList.contains('chip')){ const j = +t.dataset.open.split(':')[1]; const g = S.floors[j]; return {j, m:null, ok:j !== i && openAt(j) >= 0}; }
     const m = t.dataset.slot != null ? +t.dataset.slot : +t.dataset.k;
     if(isNaN(m)) return null;
-    return {j:i, m, ok:m !== D.k && !(t.dataset.k != null && D.k === S.floors[i].def.length - 1)};
+    return {j:i, m, ok:m !== D.k};
   };
   card.addEventListener('pointerdown', e => {
     const sl = e.target.closest('.slot[data-slot]');
@@ -518,7 +516,7 @@ $('#ascend').addEventListener('click', () => act('ascend', {}));
     if(!d.on) return;
     d.ghost.remove(); d.el.classList.remove('lifted');
     setTimeout(() => block = false, 0);
-    if(d.t && placeDef(R.card.i, d.k, d.t.j, d.t.m)){ R.card.slot = null; R.card.rec = false; changed(true); }
+    if(d.t && placeDef(R.card.i, d.k, d.t.j, d.t.m)){ R.card.slot = null; R.card.rec = null; changed(true); }
   };
   window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   card.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);
@@ -1518,6 +1516,7 @@ class Field extends Phaser.Scene {
     if(old.startsWith('tower')) this.textures.remove(old);
     this.defs.removeAll(true); R.drag = null;
     this.crew = S.floors.map((f,i) => f.def.map((k,j)=>{
+      if(!k) return null;
       const [x]=slotPos(i,j);
       const spr=this.add.image(Math.round(x),floorY(i)+21,k).setOrigin(.5,1).setScale(FIG).setFlipX(x<TX).setAlpha(f.dead?.3:1);
       this.defs.add(spr);
@@ -1534,7 +1533,7 @@ class Field extends Phaser.Scene {
     for(let i = 0; i < nF(); i++){
       if(S.floors[i].dead) continue;
       const row = this.crew[i] || [];
-      for(let k = 0; k < row.length; k++){ const s = row[k]; if(Math.abs(s.x - x) < 8 && y > s.y - 20 && y < s.y + 2){ R.drag = {i, k, spr:s, sx:s.x, sy:s.y, px:x, py:y, on:false, hov:null}; return; } }
+      for(let k = 0; k < row.length; k++){ const s = row[k]; if(s && Math.abs(s.x - x) < 8 && y > s.y - 20 && y < s.y + 2){ R.drag = {i, k, spr:s, sx:s.x, sy:s.y, px:x, py:y, on:false, hov:null}; return; } }
     }
     if(y < G && y > G - nF() * FH && Math.abs(x - TX) < 72){ R.press = {x, y}; }
   }
@@ -1564,7 +1563,7 @@ class Field extends Phaser.Scene {
   dropHint(){
     const d = R.drag; if(!d || !d.on || !d.hov) return;
     const {j, m} = d.hov, w = fw(j), n = slots(j), [sx] = slotPos(j, m), dst = S.floors[j];
-    const ok = (j === d.i) ? (m !== d.k) : (m < dst.def.length || dst.def.length < n);
+    const ok = !(j === d.i && m === d.k) && m < n && !!dst;
     this.ind.lineStyle(1, ok ? 0xffffff : 0xff5a4a, .95).strokeRect(Math.round(sx - 7), floorY(j) + 4, 14, 19);
   }
   burst(x, y, n, sp, fe){
@@ -1679,10 +1678,10 @@ class Field extends Phaser.Scene {
     if(!R.wave.active) return;
     const n = S.wave;
     R.wave = {active:false, queue:[], t:0, boss:null};
-    const all = []; S.floors.forEach((f, i) => f.def.forEach((k, s) => all.push([i, s])));
+    const all = []; S.floors.forEach((f, i) => f.def.forEach((k, s) => k && all.push([i, s])));
     shuffle(all);
     const lost = all.slice(0, Math.floor(all.length / 2));
-    lost.sort((p, q) => q[1] - p[1]).forEach(([i, s]) => S.floors[i].def.splice(s, 1));
+    lost.forEach(([i, s]) => S.floors[i].def[s] = null);
     const hit = shuffle(BLD.filter(b => S.b[b.id] > 0 && !S.damaged[b.id])).slice(0, 1 + (Math.random() < .5 ? 1 : 0));
     hit.forEach(b => S.damaged[b.id] = true);
     R.angels.forEach(a => this.kill(a, true));
@@ -1795,6 +1794,7 @@ class Field extends Phaser.Scene {
     S.floors.forEach((f, i) => {
       if(f.dead) return;
       f.def.forEach((k, s) => {
+        if(!k) return;
         if(R.drag && R.drag.on && R.drag.i === i && R.drag.k === s) return;
         const key = i + ':' + s; R.cd[key] = (R.cd[key] || 0) - delta;
         if(R.cd[key] > 0) return;
